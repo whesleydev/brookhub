@@ -45,6 +45,7 @@ local S = {
     CarFlySpeed  = 5,
     CarNoGrav    = false,
     AuraRadius   = 25,
+    GrabRadius   = 12,
     FollowTarget = nil,
     OrbitTarget  = nil,
 }
@@ -540,12 +541,12 @@ local function clearGhost()
 end
 
 -- ============================================================
--- VEHICLE  (funciona no carro dos outros tambem)
+-- VEHICLE
 -- ============================================================
 local function getVehicle()
     local hum = getHum()
     local seat = hum and hum.SeatPart
-    if not seat then return nil end
+    if not seat then return nil, nil end
 
     local node, best = seat, nil
     for _ = 1, 6 do
@@ -562,6 +563,29 @@ local function getVehicle()
     return best, seat
 end
 
+local function carPartsOf(model)
+    local out = {}
+    if not model then return out end
+    for _, d in next, model:GetDescendants() do
+        if d:IsA("BasePart") and not d.Anchored then
+            out[#out + 1] = d
+        end
+    end
+    return out
+end
+
+local CAR_MOVERS = { "BrookCarVel", "BrookCarGrav", "BrookCarPos" }
+
+local function clearCarMovers(model)
+    if not model then return end
+    for _, d in next, model:GetDescendants() do
+        for _, n in next, CAR_MOVERS do
+            local m = d:FindFirstChild(n)
+            if m then pcall(function() m:Destroy() end) end
+        end
+    end
+end
+
 local function moverFor(part, name, class)
     local m = part:FindFirstChild(name)
     if not m or not m:IsA(class) then
@@ -570,22 +594,121 @@ local function moverFor(part, name, class)
         m.Name = name
         if class == "BodyVelocity" then
             m.MaxForce = Vector3.new(1e7, 1e7, 1e7)
+        elseif class == "BodyPosition" then
+            m.MaxForce = Vector3.new(1e7, 1e7, 1e7)
+            m.P = 20000
+            m.D = 1500
         end
         m.Parent = part
     end
     return m
 end
 
-local function clearCar()
-    local model = getVehicle()
-    if not model then return end
-    for _, d in next, model:GetDescendants() do
-        for _, n in next, { "BrookCarVel", "BrookCarGrav" } do
-            local m = d:FindFirstChild(n)
-            if m then pcall(function() m:Destroy() end) end
-        end
-        if d:IsA("BasePart") then d.CanCollide = true end
+local function antiGrav(parts)
+    for _, p in next, parts do
+        local f = moverFor(p, "BrookCarGrav", "BodyForce")
+        f.Force = Vector3.new(0, workspace.Gravity * p:GetMass(), 0)
     end
+end
+
+local function dropAntiGrav(parts)
+    for _, p in next, parts do
+        local f = p:FindFirstChild("BrookCarGrav")
+        if f then f:Destroy() end
+    end
+end
+
+-- ---------------- grab car --------------------------------
+local grab = { model = nil, hold = nil }
+
+local function findCarNear(radius)
+    local myRoot = getRoot()
+    if not myRoot then return nil end
+    local best, bestD
+    for _, m in next, workspace:GetDescendants() do
+        if m:IsA("Model") and m ~= getChar() then
+            if m:FindFirstChildWhichIsA("VehicleSeat", true) then
+                local ok, cf = pcall(function() return (m:GetBoundingBox()) end)
+                if ok and cf then
+                    local d = (cf.Position - myRoot.Position).Magnitude
+                    if d <= radius and (not bestD or d < bestD) then
+                        best, bestD = m, d
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
+
+local function dropGrab(thrown, dir)
+    local model = grab.model
+    local parts = carPartsOf(model)
+    if thrown and model then
+        for _, p in next, parts do
+            local bp = p:FindFirstChild("BrookCarPos")
+            if bp then bp:Destroy() end
+            local bv = moverFor(p, "BrookCarVel", "BodyVelocity")
+            bv.Velocity = dir or Vector3.new(0, 120, 0)
+        end
+        task.delay(1.2, function()
+            for _, p in next, parts do
+                local bv = p:FindFirstChild("BrookCarVel")
+                if bv then pcall(function() bv:Destroy() end) end
+            end
+        end)
+    end
+    if grab.hold then pcall(function() grab.hold:Destroy() end) end
+    if model then
+        for _, p in next, parts do
+            local bp = p:FindFirstChild("BrookCarPos")
+            if bp then pcall(function() bp:Destroy() end) end
+            pcall(function() p.CanCollide = true end)
+        end
+    end
+    grab.hold = nil
+    grab.model = nil
+end
+
+local function grabCar(model)
+    if not model then return false end
+    dropGrab(false)
+    local myRoot = getRoot()
+    if not myRoot then return false end
+
+    local hold = Instance.new("Part")
+    hold.Name = "BrookHold"
+    hold.Size = Vector3.new(1, 1, 1)
+    hold.Transparency = 1
+    hold.CanCollide = false
+    hold.Massless = true
+    hold.Anchored = false
+    hold.Parent = workspace
+
+    local weld = Instance.new("Weld")
+    weld.Part0 = myRoot
+    weld.Part1 = hold
+    weld.C0 = CFrame.new(0, 1, -6)
+    weld.Parent = hold
+
+    grab.hold = hold
+    grab.model = model
+    return true
+end
+
+local function grabStep()
+    if not (grab.model and grab.hold) then return end
+    local parts = carPartsOf(grab.model)
+    local base = grab.model.PrimaryPart
+    if not base then base = parts[1] end
+    if not base then return end
+
+    local bp = moverFor(base, "BrookCarPos", "BodyPosition")
+    bp.Position = grab.hold.Position
+    bp.MaxForce = Vector3.new(1e7, 1e7, 1e7)
+
+    for _, p in next, parts do p.CanCollide = false end
+    antiGrav(parts)
 end
 
 -- ============================================================
@@ -643,18 +766,26 @@ local function findPrompt(char, words)
     return nil
 end
 
-local remoteCache = nil
-local function carryRemotes()
-    if remoteCache then return remoteCache end
-    remoteCache = {}
+local allRemotes = nil
+local function remoteList()
+    if allRemotes then return allRemotes end
+    allRemotes = {}
     for _, d in next, game:GetDescendants() do
         if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
-            if nameHas(d.Name, CARRY_WORDS) or nameHas(d.Name, RELEASE_WORDS) then
-                table.insert(remoteCache, d)
-            end
+            allRemotes[#allRemotes + 1] = d
         end
     end
-    return remoteCache
+    return allRemotes
+end
+
+local function namedRemotes()
+    local out = {}
+    for _, r in next, remoteList() do
+        if nameHas(r.Name, CARRY_WORDS) or nameHas(r.Name, RELEASE_WORDS) then
+            out[#out + 1] = r
+        end
+    end
+    return out
 end
 
 local function isCarrying(plr)
@@ -706,23 +837,47 @@ local function replayCapture(plr)
     return true
 end
 
+-- dispara TODOS os remotes com o alvo: e o que faz funcionar quando
+-- o nome do remote do jogo nao e conhecido
+local function bruteCarry(plr)
+    local tChar = plr.Character
+    local hrp = tChar and tChar:FindFirstChild("HumanoidRootPart")
+    local fired = 0
+    for _, r in next, remoteList() do
+        pcall(function()
+            if r:IsA("RemoteEvent") then
+                r:FireServer(plr)
+                r:FireServer(tChar)
+                if hrp then r:FireServer(hrp) end
+            end
+        end)
+        fired = fired + 1
+        if fired % 60 == 0 then task.wait() end
+    end
+    return fired
+end
+
 local function attemptCarry(plr)
     local myRoot = rootOf(LP)
     local tr = rootOf(plr)
     if not (myRoot and tr) then return "alvo sem root" end
+
     if (myRoot.Position - tr.Position).Magnitude > 7 then
         myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.8)
         RunService.Heartbeat:Wait()
     end
+
     local p = findPrompt(plr.Character, CARRY_WORDS)
     if p then
         firePrompt(p)
         return "prompt '" .. p.Name .. "'"
     end
-    if replayCapture(plr) then return "replay capturado" end
-    local n = 0
-    for _, r in next, carryRemotes() do
-        n = n + 1
+
+    if replayCapture(plr) then
+        if isCarrying(plr) then return "replay capturado" end
+    end
+
+    for _, r in next, namedRemotes() do
         pcall(function()
             if r:IsA("RemoteEvent") then
                 r:FireServer(plr)
@@ -730,7 +885,10 @@ local function attemptCarry(plr)
             end
         end)
     end
-    return n .. " remotes tentados"
+    if isCarrying(plr) then return "remote por nome" end
+
+    local n = bruteCarry(plr)
+    return "brute: " .. n .. " remotes"
 end
 
 local function releaseCarry()
@@ -738,7 +896,7 @@ local function releaseCarry()
     carryTarget = nil
     local p = findPrompt(getChar(), RELEASE_WORDS)
     if p then firePrompt(p) end
-    for _, r in next, carryRemotes() do
+    for _, r in next, namedRemotes() do
         pcall(function()
             if r:IsA("RemoteEvent") then
                 r:FireServer(target)
@@ -906,7 +1064,10 @@ TabCar:CreateSlider({
 })
 
 TabCar:CreateSection("physics")
-TabCar:CreateToggle({ Name = "car noclip", CurrentValue = false, Callback = function(v) S.CarNoclip = v end })
+TabCar:CreateToggle({
+    Name = "car noclip (atravessa parede)", CurrentValue = false,
+    Callback = function(v) S.CarNoclip = v end,
+})
 TabCar:CreateToggle({ Name = "car float", CurrentValue = false, Callback = function(v) S.CarFloat = v end })
 TabCar:CreateToggle({ Name = "car no gravity", CurrentValue = false, Callback = function(v) S.CarNoGrav = v end })
 TabCar:CreateToggle({ Name = "car fly", CurrentValue = false, Callback = function(v) S.CarFly = v end })
@@ -920,17 +1081,59 @@ TabCar:CreateButton({
     Callback = function()
         S.CarSpeed, S.CarNoclip, S.CarFloat = false, false, false
         S.CarFly, S.CarNoGrav = false, false
-        clearCar()
+        local model = getVehicle()
+        if model then
+            clearCarMovers(model)
+            for _, p in next, carPartsOf(model) do p.CanCollide = true end
+        end
+    end,
+})
+
+TabCar:CreateSection("pegar carro na mao")
+TabCar:CreateSlider({
+    Name = "raio de busca", Range = { 5, 60 }, Increment = 1,
+    Suffix = " studs", CurrentValue = 12,
+    Callback = function(v) S.GrabRadius = v end,
+})
+TabCar:CreateButton({
+    Name = "PEGAR CARRO PERTO",
+    Callback = function()
+        local model = findCarNear(S.GrabRadius)
+        if not model then
+            Rayfield:Notify({ Title = "brook hub", Content = "nenhum carro no raio", Duration = 3 })
+            return
+        end
+        if grabCar(model) then
+            Rayfield:Notify({ Title = "brook hub", Content = "peguei: " .. model.Name, Duration = 3 })
+        end
+    end,
+})
+TabCar:CreateButton({
+    Name = "ARREMESSAR CARRO",
+    Callback = function()
+        if not grab.model then
+            Rayfield:Notify({ Title = "brook hub", Content = "nao to segurando carro", Duration = 3 })
+            return
+        end
+        local cam = workspace.CurrentCamera
+        local dir = cam.CFrame.LookVector * 450 + Vector3.new(0, 150, 0)
+        dropGrab(true, dir)
+        Rayfield:Notify({ Title = "brook hub", Content = "arremessei", Duration = 3 })
+    end,
+})
+TabCar:CreateButton({
+    Name = "SOLTAR CARRO",
+    Callback = function()
+        dropGrab(false)
+        Rayfield:Notify({ Title = "brook hub", Content = "soltei", Duration = 3 })
     end,
 })
 TabCar:CreateParagraph({
-    Title = "funciona no carro dos outros",
-    Content = "sentado em qualquer assento o script acha o modelo e aplica body movers em todas as pecas.\ncomo passageiro o carro pertence a rede do motorista, entao o efeito pode ser so visual pra voce.",
+    Title = "como funciona",
+    Content = "o carro pego fica preso na sua frente com BodyPosition em todas as pecas e sem colisao.
+noclip do carro liga anti-gravidade automatico, senao ele cai pelo chao.",
 })
 
--- ============================================================
--- PAGE: esp
--- ============================================================
 TabEsp:CreateSection("geral")
 TabEsp:CreateToggle({
     Name = "esp ligado", CurrentValue = false,
@@ -1506,18 +1709,16 @@ track(RunService.Heartbeat:Connect(function(dt)
         end
     end
 
-    -- vehicle (own or someone else's)
+    -- vehicle
+    if grab.model and grab.hold then grabStep() end
+
     local model, seat = getVehicle()
     if model then
-        local parts = {}
-        for _, d in next, model:GetDescendants() do
-            if d:IsA("BasePart") and not d.Anchored then
-                parts[#parts + 1] = d
-            end
-        end
+        local parts = carPartsOf(model)
 
         if S.CarNoclip then
             for _, p in next, parts do p.CanCollide = false end
+            antiGrav(parts)
         end
 
         if S.CarSpeed and seat and seat:IsA("VehicleSeat") then
@@ -1525,25 +1726,31 @@ track(RunService.Heartbeat:Connect(function(dt)
             pcall(function() seat.Torque = 1e6 end)
         end
 
-        if S.CarSpeed or S.CarFloat or S.CarFly then
-            local vel = Vector3.zero
-            if S.CarFly then
-                local dir = hum.MoveDirection
-                if flyInput.up then dir = dir + Vector3.new(0, 1, 0) end
-                if flyInput.down then dir = dir - Vector3.new(0, 1, 0) end
-                if dir.Magnitude > 0 then
-                    vel = dir.Unit * (S.CarFlySpeed * 22)
+        if S.CarSpeed then
+            local base = model.PrimaryPart or parts[1]
+            local v = base and base.AssemblyLinearVelocity or Vector3.zero
+            if v.Magnitude > 1 then
+                local target = v.Unit * S.CarSpeedVal
+                for _, p in next, parts do
+                    p.AssemblyLinearVelocity = target
                 end
-            elseif S.CarFloat then
-                vel = Vector3.new(0, 3, 0)
-            elseif S.CarSpeed then
-                local v = parts[1] and parts[1].AssemblyLinearVelocity or Vector3.zero
-                if v.Magnitude > 1 then vel = v.Unit * S.CarSpeedVal end
             end
+        end
+
+        if S.CarFly then
+            local dir = hum.MoveDirection
+            if flyInput.up then dir = dir + Vector3.new(0, 1, 0) end
+            if flyInput.down then dir = dir - Vector3.new(0, 1, 0) end
+            local vel = dir.Magnitude > 0 and (dir.Unit * (S.CarFlySpeed * 22)) or Vector3.zero
             for _, p in next, parts do
-                local mv = moverFor(p, "BrookCarVel", "BodyVelocity")
-                mv.Velocity = vel
+                moverFor(p, "BrookCarVel", "BodyVelocity").Velocity = vel
             end
+            antiGrav(parts)
+        elseif S.CarFloat then
+            for _, p in next, parts do
+                moverFor(p, "BrookCarVel", "BodyVelocity").Velocity = Vector3.new(0, 4, 0)
+            end
+            antiGrav(parts)
         else
             for _, p in next, parts do
                 local mv = p:FindFirstChild("BrookCarVel")
@@ -1552,21 +1759,9 @@ track(RunService.Heartbeat:Connect(function(dt)
         end
 
         if S.CarNoGrav then
-            for _, p in next, parts do
-                local f = moverFor(p, "BrookCarGrav", "BodyForce")
-                f.Force = Vector3.new(0, workspace.Gravity * p:GetMass(), 0)
-            end
-        else
-            for _, p in next, parts do
-                local f = p:FindFirstChild("BrookCarGrav")
-                if f then f:Destroy() end
-            end
-        end
-        wasInCar = true
-    else
-        if wasInCar then
-            clearCarAll()
-            wasInCar = false
+            antiGrav(parts)
+        elseif not (S.CarNoclip or S.CarFly or S.CarFloat) then
+            dropAntiGrav(parts)
         end
     end
 end))
@@ -1594,6 +1789,7 @@ genv().BrookHub = {
         for _, c in next, connections do pcall(function() c:Disconnect() end) end
         connections = {}
         if flyVel then pcall(function() flyVel:Destroy() end) end
+        pcall(function() dropGrab(false) end)
         pcall(clearCarAll)
         destroyESP()
         pcall(clearGhost)
