@@ -2885,6 +2885,129 @@ actBtn("camera voltar", function()
     notify("camera de volta")
 end)
 
+section(pTroll, "liberar — casas")
+
+local doorCache = {}
+
+local function scanByWords(words)
+    local out = {}
+    for _, d in next, workspace:GetDescendants() do
+        if d:IsA("Model") then
+            local n = d.Name:lower()
+            for _, w in next, words do
+                if n:find(w) then
+                    local ok, piv = pcall(function() return d:GetPivot().Position end)
+                    if ok and piv then out[#out + 1] = { model = d, pos = piv } end
+                    break
+                end
+            end
+        end
+    end
+    return out
+end
+
+local function nearest(list, myPos)
+    local best, bd = nil, math.huge
+    for _, h in next, list do
+        local d = (h.pos - myPos).Magnitude
+        if d < bd then bd, best = d, h end
+    end
+    return best
+end
+
+button(pTroll, "ENTRAR NA CASA MAIS PROXIMA", function()
+    local root = getRoot()
+    if not root then return end
+    local list = scanByWords({ "house", "home", "mansion", "casa", "apartment" })
+    local best = nearest(list, root.Position)
+    if not best then return notify("nenhuma casa encontrada") end
+    tpTo(CFrame.new(best.pos + Vector3.new(0, 6, 0)))
+    notify("dentro de: " .. best.model.Name)
+end)
+
+button(pTroll, "ESCOLHER CASA", function()
+    local root = getRoot()
+    if not root then return end
+    local list = scanByWords({ "house", "home", "mansion", "casa", "apartment" })
+    table.sort(list, function(a, b) return a.model.Name < b.model.Name end)
+    local names = {}
+    for i, h in next, list do names[i] = h.model.Name .. "  #" .. i end
+    pickModal("casas", names, function(pick)
+        local i = tonumber(pick:match("#(%d+)$"))
+        local h = i and list[i]
+        if h then
+            tpTo(CFrame.new(h.pos + Vector3.new(0, 6, 0)))
+            notify("ir: " .. h.model.Name)
+        end
+    end)
+end)
+
+toggle(pTroll, "destrancar portas", false, function(v)
+    if v then
+        for _, d in next, workspace:GetDescendants() do
+            if d:IsA("BasePart") then
+                local n = d.Name:lower()
+                if n:find("door") or n:find("porta") or n:find("gate") then
+                    if doorCache[d] == nil then doorCache[d] = d.CanCollide end
+                    d.CanCollide = false
+                end
+            end
+        end
+        notify("portas destrancadas")
+    else
+        for obj, c in next, doorCache do
+            if obj.Parent then pcall(function() obj.CanCollide = c end) end
+        end
+        doorCache = {}
+        notify("portas normais")
+    end
+end)
+
+section(pTroll, "liberar — carros")
+
+local function scanSeats()
+    local out = {}
+    for _, d in next, workspace:GetDescendants() do
+        if d:IsA("VehicleSeat") then
+            local model = d:FindFirstAncestorOfClass("Model")
+            out[#out + 1] = {
+                seat = d,
+                pos = d.Position,
+                name = model and model.Name or d.Name,
+            }
+        end
+    end
+    return out
+end
+
+button(pTroll, "ENTRAR NO CARRO MAIS PROXIMO", function()
+    local root = getRoot()
+    if not root then return end
+    local best = nearest(scanSeats(), root.Position)
+    if not best then return notify("nenhum carro na cena") end
+    tpTo(best.seat.CFrame * CFrame.new(0, 3, 0))
+    notify("carro: " .. best.name)
+end)
+
+button(pTroll, "ESCOLHER CARRO", function()
+    local root = getRoot()
+    if not root then return end
+    local list = scanSeats()
+    table.sort(list, function(a, b) return a.name < b.name end)
+    local names = {}
+    for i, c in next, list do names[i] = c.name .. "  #" .. i end
+    pickModal("carros", names, function(pick)
+        local i = tonumber(pick:match("#(%d+)$"))
+        local c = i and list[i]
+        if c and c.seat.Parent then
+            tpTo(c.seat.CFrame * CFrame.new(0, 3, 0))
+            notify("carro: " .. c.name)
+        end
+    end)
+end)
+
+hint(pTroll, "vip e compras de carro/casa sao do servidor (gamepass e saldo real).\nessas funcoes te levam pra dentro e abrem as portas de verdade, sem comprar.")
+
 section(pTroll, "troll — ajuste")
 slider(pTroll, "aura alcance", 5, 100, 25, function(v) S.AuraRadius = v end)
 
