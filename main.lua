@@ -73,8 +73,10 @@ end
 -- ============================================================
 -- UI
 -- ============================================================
+local TAB_NAMES = { "player", "fly", "car", "esp", "tp", "troll", "extra", "avatar", "dash" }
+local TABS = {}
 local Rayfield, RFWindow, MODE = nil, nil, "custom"
-local FIRSTTAB = nil
+
 do
     local okLoad, lib = pcall(function()
         return loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
@@ -91,17 +93,32 @@ do
                 KeySystem = false,
             })
         end)
+
         if okWin and win then
-            local okTab, tab = pcall(function()
-                return win:CreateTab("player", nil)
-            end)
-            if okTab and tab then
+            task.wait(2.5)
+
+            local built = 0
+            for _, n in next, TAB_NAMES do
+                local okTab, tab = pcall(function()
+                    return win:CreateTab(n, nil)
+                end)
+                if okTab and tab then
+                    TABS[n] = tab
+                    built = built + 1
+                else
+                    warn("[brook] tab " .. n .. " falhou: " .. tostring(tab))
+                end
+            end
+            print("[brook] rayfield tabs = " .. built .. "/" .. #TAB_NAMES)
+
+            if built >= 6 then
                 Rayfield = lib
                 RFWindow = win
-                FIRSTTAB = tab
                 MODE = "rayfield"
             else
-                warn("[brook] rayfield CreateTab falhou: " .. tostring(tab))
+                pcall(function() win:Destroy() end)
+                pcall(function() lib:Destroy() end)
+                warn("[brook] rayfield incompleto, usando ui reserva")
             end
         else
             warn("[brook] rayfield window falhou: " .. tostring(win))
@@ -109,8 +126,37 @@ do
     else
         warn("[brook] rayfield nao carregou: " .. tostring(lib))
     end
+
     print("[brook] ui mode = " .. MODE)
 end
+
+task.delay(9, function()
+    if genv().BrookHubReady then return end
+    warn("[brook] as paginas nao terminaram de carregar")
+    pcall(function()
+        local g = Instance.new("ScreenGui")
+        g.Name = "BrookErr"
+        g.IgnoreGuiInset = true
+        if not pcall(function() g.Parent = CoreGui end) then
+            g.Parent = LP:WaitForChild("PlayerGui")
+        end
+        local t = Instance.new("TextLabel")
+        t.Size = UDim2.new(1, -40, 0, 64)
+        t.Position = UDim2.new(0, 20, 0, 140)
+        t.BackgroundColor3 = Color3.fromRGB(45, 12, 18)
+        t.BackgroundTransparency = 0.1
+        t.TextColor3 = Color3.fromRGB(255, 190, 190)
+        t.Font = Enum.Font.GothamBold
+        t.TextSize = 12
+        t.TextWrapped = true
+        t.Text = "brook hub: a ui nao carregou. abre o console (F9) e manda a ultima linha [brook]."
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, 10)
+        c.Parent = t
+        t.Parent = g
+        task.delay(30, function() g:Destroy() end)
+    end)
+end)
 
 local new, showMenu, notify, textbox, corner
 local makeTab, section, toggle, slider, button, hint
@@ -524,19 +570,12 @@ else
         return res
     end
 
-    local tabsBuilt = 0
     function makeTab(name)
-        if name == "player" and FIRSTTAB then
-            local t = FIRSTTAB
-            FIRSTTAB = nil
-            tabsBuilt = tabsBuilt + 1
-            return t
-        end
-        local t = guard("tab " .. tostring(name), function()
+        local pre = TABS[tostring(name)]
+        if pre then return pre end
+        return guard("tab " .. tostring(name), function()
             return RFWindow:CreateTab(tostring(name), nil)
         end)
-        if t then tabsBuilt = tabsBuilt + 1 end
-        return t
     end
     function section(tab, title)
         if not tab then return end
@@ -2281,14 +2320,23 @@ padBtn(">", UDim2.new(0, 104, 0, 52), "right")
 -- PAGES
 -- ============================================================
 local pPlayer = makeTab("player")
+print("[brook] tab player -> " .. tostring(pPlayer ~= nil))
 local pFly    = makeTab("fly")
+print("[brook] tab fly -> " .. tostring(pFly ~= nil))
 local pCar    = makeTab("car")
+print("[brook] tab car -> " .. tostring(pCar ~= nil))
 local pEsp    = makeTab("esp")
+print("[brook] tab esp -> " .. tostring(pEsp ~= nil))
 local pTp     = makeTab("tp")
+print("[brook] tab tp -> " .. tostring(pTp ~= nil))
 local pTroll  = makeTab("troll")
+print("[brook] tab troll -> " .. tostring(pTroll ~= nil))
 local pExtra  = makeTab("extra")
+print("[brook] tab extra -> " .. tostring(pExtra ~= nil))
 local pAvatar = makeTab("avatar")
+print("[brook] tab avatar -> " .. tostring(pAvatar ~= nil))
 local pDash   = makeTab("dash")
+print("[brook] tab dash -> " .. tostring(pDash ~= nil))
 
 -- ---------------- PLAYER -----------------------------------
 section(pPlayer, "movement")
@@ -3220,6 +3268,8 @@ button(pDash, "atualizar boneco", function()
     renderDashChar()
     notify("boneco atualizado")
 end)
+
+genv().BrookHubReady = true
 
 -- ============================================================
 -- INPUT
