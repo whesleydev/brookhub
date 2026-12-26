@@ -57,6 +57,7 @@ local CFG = {
     Opacity   = 1,
     PadX      = nil,
     PadY      = nil,
+    UseLib    = false,
 }
 
 do
@@ -100,6 +101,11 @@ local TABS = {}
 local Rayfield, RFWindow, MODE = nil, nil, "custom"
 
 do
+    if not CFG.UseLib then
+        print("[brook] ui mode = custom (lib desligada)")
+        return
+    end
+
     local okLoad, lib = pcall(function()
         return loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
     end)
@@ -332,9 +338,9 @@ local pages, activeTab = {}, nil
 
 function makeTab(name)
     local btn = new("TextButton", {
-        Parent = TabBar, Size = UDim2.new(0, 44, 1, 0), BackgroundColor3 = PANEL,
-        Text = name, TextColor3 = MUTED, Font = Enum.Font.GothamMedium,
-        TextSize = 10, BorderSizePixel = 0,
+        Parent = TabBar, Size = UDim2.new(0, #name * 7 + 22, 1, -4), BackgroundColor3 = PANEL,
+        Text = name, TextColor3 = MUTED, Font = Enum.Font.GothamBold,
+        TextSize = 11, BorderSizePixel = 0, AutoButtonColor = false,
     })
     new("UICorner", {Parent = btn, CornerRadius = UDim.new(0, 6)})
 
@@ -352,7 +358,7 @@ function makeTab(name)
         Visible = false,
     })
     local layout = new("UIListLayout", {
-        Parent = page, Padding = UDim.new(0, 5),
+        Parent = page, Padding = UDim.new(0, 6),
         SortOrder = Enum.SortOrder.LayoutOrder,
     })
     new("UIPadding", {
@@ -387,10 +393,10 @@ end
 
 function section(parent, title)
     return new("TextLabel", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1,
         Text = title:upper(), TextColor3 = ACCENT,
         TextXAlignment = Enum.TextXAlignment.Left,
-        Font = Enum.Font.GothamBold, TextSize = 10,
+        Font = Enum.Font.GothamBold, TextSize = 11,
     })
 end
 
@@ -401,7 +407,7 @@ function toggle(parent, label, default, callback)
     })
     new("UICorner", {Parent = row, CornerRadius = UDim.new(0, 6)})
     new("TextLabel", {
-        Parent = row, Size = UDim2.new(1, -58, 1, 0), Position = UDim2.new(0, 10, 0, 0),
+        Parent = row, Size = UDim2.new(1, -66, 1, 0), Position = UDim2.new(0, 12, 0, 0),
         BackgroundTransparency = 1, Text = label, TextColor3 = TXT,
         TextXAlignment = Enum.TextXAlignment.Left,
         Font = Enum.Font.Gotham, TextSize = 11,
@@ -503,9 +509,9 @@ end
 
 function button(parent, label, callback)
     local b = new("TextButton", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = PANEL,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = PANEL,
         Text = label, TextColor3 = TXT, Font = Enum.Font.GothamMedium,
-        TextSize = 11, BorderSizePixel = 0,
+        TextSize = 11, BorderSizePixel = 0, AutoButtonColor = false,
     })
     new("UICorner", {Parent = b, CornerRadius = UDim.new(0, 6)})
     b.MouseButton1Click:Connect(callback)
@@ -3214,6 +3220,11 @@ end)
 hint(pConfig, "troca as mensagens do hub.\npara traduzir todas as abas, executa o script de novo.")
 
 section(pConfig, "ajustes — aparencia")
+toggle(pConfig, "usar a lib (rayfield)", CFG.UseLib, function(v)
+    CFG.UseLib = v
+    notify(v and "liga no proximo run" or "ui propria no proximo run")
+end)
+hint(pConfig, "a ui propria deixa eu controlar tamanho, fonte e espaco.\na lib tem tamanho fixo dela. troca e executa de novo pra comparar.")
 
 if MODE == "custom" then
     button(pConfig, "roxo", function() CFG.Accent = "roxo" applyAccent() notify("tema roxo") end)
