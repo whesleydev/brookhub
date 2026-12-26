@@ -645,6 +645,201 @@ else
 end
 
 -- ============================================================
+-- MODAL PICKER
+-- ============================================================
+S.Allies = S.Allies or {}
+
+local modalGui = Instance.new("ScreenGui")
+modalGui.Name = "BrookModal"
+modalGui.ResetOnSpawn = false
+modalGui.IgnoreGuiInset = true
+modalGui.DisplayOrder = 9999
+if not pcall(function() modalGui.Parent = CoreGui end) then
+    modalGui.Parent = LP:WaitForChild("PlayerGui")
+end
+
+local shade = Instance.new("TextButton")
+shade.Parent = modalGui
+shade.Size = UDim2.new(1, 0, 1, 0)
+shade.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+shade.BackgroundTransparency = 0.45
+shade.Text = ""
+shade.AutoButtonColor = false
+shade.BorderSizePixel = 0
+shade.Visible = false
+
+local card = Instance.new("Frame")
+card.Parent = shade
+card.AnchorPoint = Vector2.new(0.5, 0.5)
+card.Position = UDim2.new(0.5, 0, 0.5, 0)
+card.Size = UDim2.new(0, 300, 0, 400)
+card.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+card.BorderSizePixel = 0
+
+local cardCorner = Instance.new("UICorner")
+cardCorner.CornerRadius = UDim.new(0, 14)
+cardCorner.Parent = card
+
+local cardStroke = Instance.new("UIStroke")
+cardStroke.Color = Color3.fromRGB(140, 100, 255)
+cardStroke.Thickness = 1
+cardStroke.Transparency = 0.35
+cardStroke.Parent = card
+
+local mTitle = Instance.new("TextLabel")
+mTitle.Parent = card
+mTitle.Size = UDim2.new(1, -20, 0, 40)
+mTitle.Position = UDim2.new(0, 14, 0, 8)
+mTitle.BackgroundTransparency = 1
+mTitle.Text = "escolher"
+mTitle.TextColor3 = Color3.fromRGB(240, 240, 250)
+mTitle.Font = Enum.Font.GothamBold
+mTitle.TextSize = 14
+mTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+local mClose = Instance.new("TextButton")
+mClose.Parent = card
+mClose.Size = UDim2.new(0, 28, 0, 28)
+mClose.Position = UDim2.new(1, -36, 0, 12)
+mClose.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+mClose.Text = "x"
+mClose.TextColor3 = Color3.fromRGB(240, 240, 250)
+mClose.Font = Enum.Font.GothamBold
+mClose.TextSize = 13
+mClose.BorderSizePixel = 0
+local mCloseCorner = Instance.new("UICorner")
+mCloseCorner.CornerRadius = UDim.new(0, 8)
+mCloseCorner.Parent = mClose
+
+local mList = Instance.new("ScrollingFrame")
+mList.Parent = card
+mList.Size = UDim2.new(1, -20, 1, -70)
+mList.Position = UDim2.new(0, 10, 0, 48)
+mList.BackgroundTransparency = 1
+mList.BorderSizePixel = 0
+mList.ScrollBarThickness = 3
+mList.CanvasSize = UDim2.new(0, 0, 0, 0)
+mList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+mList.ScrollBarImageColor3 = Color3.fromRGB(140, 100, 255)
+
+local mPad = Instance.new("UIPadding")
+mPad.PaddingRight = UDim.new(0, 4)
+mPad.Parent = mList
+
+local mLayout = Instance.new("UIListLayout")
+mLayout.Parent = mList
+mLayout.Padding = UDim.new(0, 5)
+mLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+local mConfirm = Instance.new("TextButton")
+mConfirm.Parent = card
+mConfirm.Size = UDim2.new(1, -20, 0, 36)
+mConfirm.Position = UDim2.new(0, 10, 1, -44)
+mConfirm.BackgroundColor3 = Color3.fromRGB(140, 100, 255)
+mConfirm.Text = "confirmar"
+mConfirm.TextColor3 = Color3.fromRGB(255, 255, 255)
+mConfirm.Font = Enum.Font.GothamBold
+mConfirm.TextSize = 12
+mConfirm.BorderSizePixel = 0
+mConfirm.Visible = false
+local mConfCorner = Instance.new("UICorner")
+mConfCorner.CornerRadius = UDim.new(0, 9)
+mConfCorner.Parent = mConfirm
+
+local mConfirmConn
+
+local function closeModal()
+    shade.Visible = false
+    for _, c in next, mList:GetChildren() do
+        if c:IsA("TextButton") then c:Destroy() end
+    end
+end
+
+shade.MouseButton1Click:Connect(function()
+    closeModal()
+end)
+mClose.MouseButton1Click:Connect(function()
+    closeModal()
+end)
+
+-- single: picks one and closes. multi: toggles and confirms.
+local function pickModal(title, items, onPick, multi)
+    closeModal()
+    mTitle.Text = title
+    mConfirm.Visible = multi == true
+
+    local picked = {}
+    local rows = {}
+
+    if #items == 0 then
+        local empty = Instance.new("TextLabel")
+        empty.Size = UDim2.new(1, 0, 0, 26)
+        empty.BackgroundTransparency = 1
+        empty.Text = "nada aqui"
+        empty.TextColor3 = Color3.fromRGB(150, 150, 170)
+        empty.Font = Enum.Font.Gotham
+        empty.TextSize = 11
+        empty.Parent = mList
+        items = {}
+    end
+
+    for i, name in next, items do
+        local b = Instance.new("TextButton")
+        b.Size = UDim2.new(1, 0, 0, 32)
+        b.BackgroundColor3 = Color3.fromRGB(34, 34, 46)
+        b.Text = "  " .. tostring(name)
+        b.TextColor3 = Color3.fromRGB(235, 235, 245)
+        b.TextXAlignment = Enum.TextXAlignment.Left
+        b.Font = Enum.Font.Gotham
+        b.TextSize = 12
+        b.BorderSizePixel = 0
+        b.LayoutOrder = i
+        b.Parent = mList
+
+        local bc = Instance.new("UICorner")
+        bc.CornerRadius = UDim.new(0, 8)
+        bc.Parent = b
+
+        local mark = Instance.new("TextLabel")
+        mark.Parent = b
+        mark.Size = UDim2.new(0, 24, 1, 0)
+        mark.Position = UDim2.new(1, -28, 0, 0)
+        mark.BackgroundTransparency = 1
+        mark.Text = ""
+        mark.TextColor3 = Color3.fromRGB(140, 255, 190)
+        mark.Font = Enum.Font.GothamBold
+        mark.TextSize = 13
+
+        rows[name] = { btn = b, mark = mark }
+
+        b.MouseButton1Click:Connect(function()
+            if multi then
+                picked[name] = not picked[name]
+                mark.Text = picked[name] and "x" or ""
+                b.BackgroundColor3 = picked[name] and Color3.fromRGB(60, 50, 95) or Color3.fromRGB(34, 34, 46)
+            else
+                closeModal()
+                pcall(onPick, name)
+            end
+        end)
+    end
+
+    if mConfirmConn then pcall(function() mConfirmConn:Disconnect() end) end
+    mConfirmConn = mConfirm.MouseButton1Click:Connect(function()
+        local out = {}
+        for name, v in next, picked do
+            if v then out[#out + 1] = name end
+        end
+        closeModal()
+        pcall(onPick, out)
+    end)
+
+    shade.Visible = true
+end
+
+genv().BrookHubPick = pickModal
+
+-- ============================================================
 -- ESP  (Drawing)
 -- ============================================================
 local hasDrawing = false
@@ -679,6 +874,16 @@ local C = {
     tracer = Color3.fromRGB(255, 70, 70),
     hp     = Color3.fromRGB(0, 255, 90),
     flame  = Color3.fromRGB(255, 120, 0),
+}
+
+local ALLY = {
+    box    = Color3.fromRGB(70, 240, 140),
+    nick   = Color3.fromRGB(150, 255, 200),
+    dist   = Color3.fromRGB(150, 240, 190),
+    skel   = Color3.fromRGB(70, 255, 170),
+    tracer = Color3.fromRGB(70, 240, 140),
+    hp     = Color3.fromRGB(0, 255, 90),
+    flame  = Color3.fromRGB(70, 240, 140),
 }
 
 local espEntries = {}
@@ -802,6 +1007,7 @@ local function charBox(char)
 end
 
 local function drawOne(plr, e, cam, myPos)
+    local C = (S.Allies and S.Allies[plr.UserId]) and ALLY or C
     local char = plr.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -2555,57 +2761,26 @@ local tpSelected = nil
 
 section(pTp, "players")
 
-local tpList, tpDrop, tpTarget
+local tpTarget
 
-local function buildTpList()
-    local sorted = {}
+button(pTp, "ESCOLHER PLAYER", function()
+    local names = {}
     for _, p in next, Players:GetPlayers() do
-        if p ~= LP then sorted[#sorted + 1] = p end
+        if p ~= LP then names[#names + 1] = p.Name end
     end
-    table.sort(sorted, function(a, b) return a.Name:lower() < b.Name:lower() end)
-
-    if MODE == "rayfield" then
-        local opts = {}
-        for _, p in next, sorted do opts[#opts + 1] = p.Name end
-        if #opts == 0 then opts = { "-" } end
-        if not tpDrop then
-            tpDrop = pTp:CreateDropdown({
-                Name = "player", Options = opts, CurrentOption = {},
-                MultipleOptions = false, Searchable = true,
-                Callback = function(opt)
-                    tpTarget = Players:FindFirstChild(opt)
-                end,
-            })
+    table.sort(names)
+    pickModal("teleportar para", names, function(name)
+        local plr = Players:FindFirstChild(name)
+        if not plr then return notify("player saiu") end
+        local tr = rootOf(plr)
+        if tr then
+            tpTo(tr.CFrame * CFrame.new(0, 0, 3))
+            notify("tp: " .. name)
         else
-            pcall(function() tpDrop:Refresh(opts) end)
+            notify("sem personagem")
         end
-        notify(#sorted .. " players")
-        return
-    end
-
-    if tpList then tpList:Destroy() end
-    tpList = new("Frame", { Parent = pTp, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ZIndex = 5 })
-    new("UIListLayout", { Parent = tpList, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
-
-    for _, plr in next, sorted do
-        local row = new("TextButton", {
-            Parent = tpList, Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = PANEL,
-            Text = "  " .. plr.Name, TextColor3 = TXT,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            Font = Enum.Font.Gotham, TextSize = 11, BorderSizePixel = 0, ZIndex = 5,
-        })
-        corner(row, 6)
-        row.MouseButton1Click:Connect(function()
-            local tr = rootOf(plr)
-            if tr then
-                tpTo(tr.CFrame * CFrame.new(0, 0, 3))
-                notify("tp: " .. plr.Name)
-            end
-        end)
-    end
-    tpList.Size = UDim2.new(1, 0, 0, #sorted * 31)
-end
-button(pTp, "carregar / atualizar lista", buildTpList)
+    end)
+end)
 
 section(pTp, "posicao")
 button(pTp, "teleportar pra mira (camera)", function() tpTo(CFrame.new(aimPosition())) end)
@@ -2623,30 +2798,13 @@ end)
 
 -- ---------------- TROLL ------------------------------------
 local trollSelected = nil
-local trollRows = {}
-local trollDrop, selLbl
-
-local function paintRows()
-    if MODE ~= "custom" then return end
-    for plr, row in next, trollRows do
-        if row and row.Parent then
-            if plr == trollSelected then
-                row.BackgroundColor3 = ACCENT
-                row.TextColor3 = Color3.fromRGB(255, 255, 255)
-            else
-                row.BackgroundColor3 = PANEL
-                row.TextColor3 = TXT
-            end
-        end
-    end
-end
+local selLbl
 
 local function selectPlayer(plr)
-    trollSelected = (trollSelected == plr) and nil or plr
+    trollSelected = plr
     if selLbl then
-        selLbl.Text = trollSelected and ("alvo: " .. trollSelected.Name) or "alvo: nenhum"
+        selLbl.Text = plr and ("alvo: " .. plr.Name) or "alvo: nenhum"
     end
-    paintRows()
 end
 
 section(pTroll, "selecionar player")
@@ -2660,54 +2818,19 @@ if MODE == "custom" then
     })
 end
 
-local trollList
-local function buildTrollList()
-    local sorted = {}
+button(pTroll, "ESCOLHER PLAYER", function()
+    local names = {}
     for _, p in next, Players:GetPlayers() do
-        if p ~= LP then sorted[#sorted + 1] = p end
+        if p ~= LP then names[#names + 1] = p.Name end
     end
-    table.sort(sorted, function(a, b) return a.Name:lower() < b.Name:lower() end)
-
-    if MODE == "rayfield" then
-        local opts = {}
-        for _, p in next, sorted do opts[#opts + 1] = p.Name end
-        if #opts == 0 then opts = { "-" } end
-        if not trollDrop then
-            trollDrop = pTroll:CreateDropdown({
-                Name = "player alvo", Options = opts, CurrentOption = {},
-                MultipleOptions = false, Searchable = true,
-                Callback = function(opt)
-                    trollSelected = Players:FindFirstChild(opt)
-                end,
-            })
-        else
-            pcall(function() trollDrop:Refresh(opts) end)
-        end
-        notify(#sorted .. " players")
-        return
-    end
-
-    if trollList then trollList:Destroy() end
-    trollRows = {}
-    trollList = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ZIndex = 5 })
-    new("UIListLayout", { Parent = trollList, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
-
-    for _, plr in next, sorted do
-        local row = new("TextButton", {
-            Parent = trollList, Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = PANEL,
-            Text = "  " .. plr.Name, TextColor3 = TXT,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            Font = Enum.Font.Gotham, TextSize = 11, BorderSizePixel = 0, ZIndex = 5,
-        })
-        corner(row, 6)
-        row.MouseButton1Click:Connect(function() selectPlayer(plr) end)
-        trollRows[plr] = row
-    end
-    trollList.Size = UDim2.new(1, 0, 0, #sorted * 31)
-    paintRows()
-    notify(#sorted .. " players na lista")
-end
-button(pTroll, "carregar / atualizar lista", buildTrollList)
+    table.sort(names)
+    pickModal("escolher alvo", names, function(name)
+        local plr = Players:FindFirstChild(name)
+        if not plr then return notify("player saiu") end
+        selectPlayer(plr)
+        notify("alvo: " .. name)
+    end)
+end)
 
 section(pTroll, "acoes")
 
@@ -3037,143 +3160,7 @@ end)
 hint(pAvatar, "salva skin + acessorios + cores + escala.\ncom writefile os outfits ficam salvos entre sessoes.")
 
 -- ---------------- DASHBOARD --------------------------------
-local Dash = { angle = 0, acc = 0, center = nil, height = 6, Spin = true, Render = true }
-
-local renderDashChar
-local dashWorld, dashCam, vpFrame
-local viewerFrame, viewerGui
-
-do
-    local gui = Instance.new("ScreenGui")
-    gui.Name = "BrookDash"
-    viewerGui = gui
-    gui.ResetOnSpawn = false
-    gui.IgnoreGuiInset = true
-    gui.DisplayOrder = 9996
-    if not pcall(function() gui.Parent = CoreGui end) then
-        gui.Parent = LP:WaitForChild("PlayerGui")
-    end
-
-    local frame = Instance.new("Frame")
-    frame.Parent = gui
-    frame.Size = UDim2.new(0, 232, 0, 300)
-    frame.Position = UDim2.new(0.5, -116, 0.5, -150)
-    frame.BackgroundColor3 = Color3.fromRGB(19, 19, 27)
-    frame.BorderSizePixel = 0
-    frame.Visible = false
-    local c1 = Instance.new("UICorner")
-    c1.CornerRadius = UDim.new(0, 12)
-    c1.Parent = frame
-    local st = Instance.new("UIStroke")
-    st.Color = Color3.fromRGB(140, 100, 255)
-    st.Thickness = 1
-    st.Transparency = 0.4
-    st.Parent = frame
-    viewerFrame = frame
-
-    local vp = Instance.new("ViewportFrame")
-    vp.Parent = frame
-    vp.Size = UDim2.new(1, -12, 1, -56)
-    vp.Position = UDim2.new(0, 6, 0, 6)
-    vp.BackgroundColor3 = Color3.fromRGB(13, 13, 19)
-    vp.BorderSizePixel = 0
-    vp.Ambient = Color3.fromRGB(175, 175, 195)
-    vp.LightColor = Color3.fromRGB(255, 255, 255)
-    vp.LightDirection = Vector3.new(-0.4, -1, -0.6)
-    local c2 = Instance.new("UICorner")
-    c2.CornerRadius = UDim.new(0, 8)
-    c2.Parent = vp
-    vpFrame = vp
-
-    local close = Instance.new("TextButton")
-    close.Parent = frame
-    close.Size = UDim2.new(1, -12, 0, 36)
-    close.Position = UDim2.new(0, 6, 1, -42)
-    close.BackgroundColor3 = Color3.fromRGB(31, 31, 44)
-    close.Text = "fechar"
-    close.TextColor3 = Color3.fromRGB(240, 240, 250)
-    close.Font = Enum.Font.GothamBold
-    close.TextSize = 11
-    close.BorderSizePixel = 0
-    local c3 = Instance.new("UICorner")
-    c3.CornerRadius = UDim.new(0, 8)
-    c3.Parent = close
-    close.MouseButton1Click:Connect(function() frame.Visible = false end)
-
-    local world = Instance.new("WorldModel")
-    world.Parent = vp
-    dashWorld = world
-
-    local cam = Instance.new("Camera")
-    cam.FieldOfView = 26
-    cam.Parent = vp
-    vp.CurrentCamera = cam
-    dashCam = cam
-end
-
-local function openDashViewer()
-    viewerFrame.Visible = not viewerFrame.Visible
-    if viewerFrame.Visible then pcall(function() renderDashChar() end) end
-end
-
-section(pDash, "avatar 3d")
-button(pDash, "ABRIR / FECHAR VISUALIZADOR", openDashViewer)
-toggle(pDash, "render 3d", true, function(v)
-    Dash.Render = v
-    if v then
-        pcall(function() renderDashChar() end)
-    else
-        viewerFrame.Visible = false
-    end
-end)
-toggle(pDash, "girar boneco", true, function(v) Dash.Spin = v end)
-
-function renderDashChar()
-    dashWorld:ClearAllChildren()
-    local char = getChar()
-    if not char then return end
-
-    local clone = char:Clone()
-    for _, d in next, clone:GetDescendants() do
-        if d:IsA("BasePart") then
-            d.Anchored = true
-        elseif d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") then
-            d:Destroy()
-        end
-    end
-    clone.Parent = dashWorld
-
-    local ok, cf, size = pcall(function() return clone:GetBoundingBox() end)
-    if ok and cf then
-        Dash.center = cf.Position
-        Dash.height = math.max(size.Y, 4)
-    else
-        Dash.center = Vector3.zero
-        Dash.height = 6
-    end
-end
-
-task.delay(1.5, function() pcall(function() renderDashChar() end) end)
-track(LP.CharacterAdded:Connect(function()
-    task.wait(1.5)
-    pcall(function() renderDashChar() end)
-end))
-
-local function dashSpin(dt)
-    if not Dash.Render then return end
-    if not viewerFrame.Visible then return end
-    if not Dash.center then return end
-    if Dash.Spin then
-        Dash.angle = Dash.angle + dt * 0.55
-    end
-    local r = Dash.height * 2.4
-    local pos = Dash.center + Vector3.new(
-        math.sin(Dash.angle) * r,
-        Dash.height * 0.15,
-        math.cos(Dash.angle) * r
-    )
-    dashCam.CFrame = CFrame.new(pos, Dash.center)
-end
+local Dash = { acc = 0 }
 
 local function dashRow(label)
     if MODE == "custom" then
@@ -3194,9 +3181,7 @@ local function dashRow(label)
             TextXAlignment = Enum.TextXAlignment.Right,
             Font = Enum.Font.GothamBold, TextSize = 10, ZIndex = 5,
         })
-        return {
-            set = function(t) v.Text = tostring(t) end,
-        }
+        return { set = function(t) v.Text = tostring(t) end }
     end
     local para = pDash:CreateParagraph({ Title = label, Content = "-" })
     return {
@@ -3278,7 +3263,6 @@ track(RunService.RenderStepped:Connect(function(dt)
         fpsFrames = 0
         fpsLast = now
     end
-    pcall(dashSpin, dt)
     Dash.acc = Dash.acc + dt
     if Dash.acc >= 0.5 then
         Dash.acc = 0
@@ -3286,10 +3270,34 @@ track(RunService.RenderStepped:Connect(function(dt)
     end
 end))
 
-button(pDash, "atualizar boneco", function()
-    renderDashChar()
-    notify("boneco atualizado")
+button(pDash, "atualizar agora", function()
+    dashUpdate()
+    notify("atualizado")
 end)
+
+section(pDash, "aliados")
+button(pDash, "ESCOLHER ALIADOS", function()
+    local names = {}
+    for _, p in next, Players:GetPlayers() do
+        if p ~= LP then names[#names + 1] = p.Name end
+    end
+    table.sort(names)
+    pickModal("aliados", names, function(list)
+        S.Allies = {}
+        for _, name in next, list do
+            local plr = Players:FindFirstChild(name)
+            if plr then S.Allies[plr.UserId] = true end
+        end
+        notify(#list .. " aliados")
+    end, true)
+end)
+do
+    local n = 0
+    for _, p in next, Players:GetPlayers() do
+        if S.Allies[p.UserId] then n = n + 1 end
+    end
+    hint(pDash, n .. " aliados marcados. eles ficam com box verde no esp.")
+end
 
 genv().BrookHubReady = true
 
@@ -3312,22 +3320,30 @@ local function cfgFiles()
 end
 
 local function uiRoot()
-    if MODE == "rayfield" then
-        local places = { CoreGui, LP:FindFirstChild("PlayerGui") }
-        for _, g in next, places do
-            if g then
-                local r = g:FindFirstChild("Rayfield")
-                if r then return r end
+    if MODE == "custom" then return Main end
+
+    local places = { CoreGui, LP:FindFirstChild("PlayerGui") }
+    local ok, hidden = pcall(function() return gethui() end)
+    if ok and hidden then places[#places + 1] = hidden end
+
+    for _, holder in next, places do
+        if holder then
+            for _, gui in next, holder:GetChildren() do
+                if gui:IsA("ScreenGui") and gui.Name ~= "BrookModal" then
+                    local main = gui:FindFirstChild("Main")
+                    if main and main:FindFirstChild("Topbar") then
+                        return main
+                    end
+                end
             end
         end
-        return nil
     end
-    return Win
+    return nil
 end
 
 local function applyScale()
     local root = uiRoot()
-    if not root then return end
+    if not root then return false end
     local sc = root:FindFirstChild("BrookScale")
     if not sc then
         sc = Instance.new("UIScale")
@@ -3335,6 +3351,7 @@ local function applyScale()
         sc.Parent = root
     end
     sc.Scale = CFG.Scale
+    return true
 end
 
 local function applyAccent()
@@ -3396,15 +3413,18 @@ end
 pcall(loadConfig)
 
 section(pConfig, "idioma")
-button(pConfig, "portugues", function()
-    CFG.Lang = "pt"
-    notify("idioma: portugues")
+button(pConfig, "ESCOLHER IDIOMA", function()
+    pickModal("idioma", {
+        "portugues", "english", "espanol", "francais",
+        "deutsch", "italiano", "nederlands", "polski",
+        "russkiy", "turkce", "arabic", "hindi",
+        "japanese", "korean", "chinese",
+    }, function(name)
+        CFG.Lang = name
+        notify("idioma: " .. name)
+    end)
 end)
-button(pConfig, "english", function()
-    CFG.Lang = "en"
-    notify("language: english")
-end)
-hint(pConfig, "troca os textos das mensagens e das novas abas.\npara aplicar em tudo, executa o script de novo.")
+hint(pConfig, "troca as mensagens do hub.\npara traduzir todas as abas, executa o script de novo.")
 
 section(pConfig, "aparencia")
 
@@ -3473,6 +3493,13 @@ hint(pConfig, ("brook hub  v18\nui: %s\ndrawing: %s\nwritefile: %s"):format(
 applyScale()
 applyAccent()
 applyOpacity()
+
+task.spawn(function()
+    for _ = 1, 8 do
+        if applyScale() then break end
+        task.wait(0.75)
+    end
+end)
 
 track(LP.CharacterAdded:Connect(function()
     if not CFG.AutoOutfit or CFG.Outfit == "" then return end
@@ -3768,7 +3795,7 @@ genv().BrookHub = {
         pcall(clearGhost)
         pcall(releaseCarry)
         pcall(function() PadGui:Destroy() end)
-        if viewerGui then pcall(function() viewerGui:Destroy() end) end
+        if modalGui then pcall(function() modalGui:Destroy() end) end
         if Rayfield then pcall(function() Rayfield:Destroy() end) end
         local hum = getHum()
         if hum then
