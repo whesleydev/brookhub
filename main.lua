@@ -2735,7 +2735,7 @@ end)
 hint(pAvatar, "salva skin + acessorios + cores + escala.\ncom writefile os outfits ficam salvos entre sessoes.")
 
 -- ---------------- DASHBOARD --------------------------------
-local Dash = { angle = 0, acc = 0, center = nil, height = 6 }
+local Dash = { angle = 0, acc = 0, center = nil, height = 6, Spin = true, Render = true, PauseHidden = true }
 
 section(pDash, "seu avatar")
 
@@ -2782,8 +2782,14 @@ local function renderDashChar()
 end
 
 local function dashSpin(dt)
+    if not Dash.Render then return end
     if not Dash.center then return end
-    Dash.angle = Dash.angle + dt * 0.55
+    if Dash.PauseHidden and not pDash.Visible then return end
+
+    if Dash.Spin then
+        Dash.angle = Dash.angle + dt * 0.55
+    end
+
     local r = Dash.height * 2.4
     local pos = Dash.center + Vector3.new(
         math.sin(Dash.angle) * r,
@@ -2792,6 +2798,18 @@ local function dashSpin(dt)
     )
     dashCam.CFrame = CFrame.new(pos, Dash.center)
 end
+
+section(pDash, "avatar 3d")
+toggle(pDash, "render 3d", true, function(v)
+    Dash.Render = v
+    vpFrame.Visible = v
+    if v then
+        pcall(renderDashChar)
+    end
+end)
+toggle(pDash, "girar boneco", true, function(v) Dash.Spin = v end)
+toggle(pDash, "pausar com aba fechada", true, function(v) Dash.PauseHidden = v end)
+hint(pDash, "desliga o render 3d se o celular travar.\no giro e o que mais gasta, o boneco parado quase nao pesa.")
 
 task.delay(1, function() pcall(renderDashChar) end)
 track(LP.CharacterAdded:Connect(function()
