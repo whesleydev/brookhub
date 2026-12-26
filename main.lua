@@ -40,6 +40,8 @@ local S = {
     CarFly       = false,
     CarFlySpeed  = 5,
     CarNoGrav    = false,
+    FollowTarget = nil,
+    OrbitTarget  = nil,
 }
 
 local connections = {}
@@ -65,6 +67,10 @@ end
 local function getRoot()
     local c = getChar()
     return c and c:FindFirstChild("HumanoidRootPart")
+end
+local function rootOf(plr)
+    if not plr or not plr.Parent or not plr.Character then return nil end
+    return plr.Character:FindFirstChild("HumanoidRootPart")
 end
 
 -- ============================================================
@@ -200,7 +206,7 @@ local pages, activeTab = {}, nil
 
 local function makeTab(name)
     local btn = new("TextButton", {
-        Parent = TabBar, Size = UDim2.new(0, 52, 1, 0), BackgroundColor3 = PANEL,
+        Parent = TabBar, Size = UDim2.new(0, 43, 1, 0), BackgroundColor3 = PANEL,
         Text = name, TextColor3 = MUTED, Font = Enum.Font.GothamMedium,
         TextSize = 10, BorderSizePixel = 0,
     })
@@ -627,6 +633,7 @@ local pFly    = makeTab("fly")
 local pCar    = makeTab("car")
 local pVisual = makeTab("visual")
 local pTp     = makeTab("tp")
+local pTroll  = makeTab("troll")
 
 -- PLAYER
 section(pPlayer, "movement")
@@ -759,6 +766,225 @@ end)
 button(pTp, "clear waypoints", function() waypoints = {} end)
 
 -- ============================================================
+-- TROLL / ACOES
+-- ============================================================
+local selected = nil
+local trollRows = {}
+local restoreCache = {}
+
+local selLbl = new("TextLabel", {
+    Parent = pTroll, Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1,
+    Text = "alvo: nenhum", TextColor3 = MUTED,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Font = Enum.Font.GothamBold, TextSize = 11,
+})
+
+local function paintRows()
+    for plr, row in next, trollRows do
+        if row and row.Parent then
+            if plr == selected then
+                row.BackgroundColor3 = ACCENT
+                row.TextColor3 = Color3.fromRGB(255, 255, 255)
+            else
+                row.BackgroundColor3 = PANEL
+                row.TextColor3 = TXT
+            end
+        end
+    end
+end
+
+local function selectPlayer(plr)
+    selected = (selected == plr) and nil or plr
+    selLbl.Text = selected and ("alvo: " .. selected.Name) or "alvo: nenhum"
+    paintRows()
+end
+
+section(pTroll, "selecionar player")
+
+local listFrame
+local function buildTrollList()
+    if listFrame then listFrame:Destroy() end
+    trollRows = {}
+    listFrame = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1 })
+    new("UIListLayout", { Parent = listFrame, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
+
+    local sorted = {}
+    for _, p in next, Players:GetPlayers() do
+        if p ~= LP then table.insert(sorted, p) end
+    end
+    table.sort(sorted, function(a, b) return a.Name:lower() < b.Name:lower() end)
+
+    local i = 0
+    for _, p in next, sorted do
+        i = i + 1
+        local row = new("TextButton", {
+            Parent = listFrame, Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = PANEL,
+            Text = "  " .. p.Name, TextColor3 = TXT,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            Font = Enum.Font.Gotham, TextSize = 11, BorderSizePixel = 0,
+        })
+        new("UICorner", { Parent = row, CornerRadius = UDim.new(0, 5) })
+        row.MouseButton1Click:Connect(function() selectPlayer(p) end)
+        trollRows[p] = row
+    end
+    listFrame.Size = UDim2.new(1, 0, 0, i * 31)
+    paintRows()
+end
+
+button(pTroll, "carregar / atualizar lista", buildTrollList)
+
+section(pTroll, "acoes")
+
+local grid = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 190), BackgroundTransparency = 1 })
+new("UIGridLayout", {
+    Parent = grid,
+    CellSize = UDim2.new(0, 128, 0, 30),
+    CellPadding = UDim2.new(0, 4, 0, 4),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+})
+
+local function tgtRoot()
+    if not selected or not selected.Parent then return nil end
+    local c = selected.Character
+    return c, c and c:FindFirstChild("HumanoidRootPart")
+end
+
+local function actBtn(label, fn)
+    local b = new("TextButton", {
+        Parent = grid, BackgroundColor3 = PANEL, Text = label, TextColor3 = TXT,
+        Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0, AutoButtonColor = true,
+    })
+    new("UICorner", { Parent = b, CornerRadius = UDim.new(0, 6) })
+    b.MouseButton1Click:Connect(fn)
+    return b
+end
+
+local function cacheRestore(char)
+    if restoreCache[char] then return end
+    local data = {}
+    for _, d in next, char:GetDescendants() do
+        if d:IsA("BasePart") then
+            data[d] = { d.Anchored, d.Transparency, d.CanCollide }
+        end
+    end
+    restoreCache[char] = data
+end
+
+local function doRestore(char)
+    local data = restoreCache[char]
+    if not data then return end
+    for obj, v in next, data do
+        if obj and obj.Parent then
+            pcall(function()
+                obj.Anchored = v[1]
+                obj.Transparency = v[2]
+                obj.CanCollide = v[3]
+            end)
+        end
+    end
+    restoreCache[char] = nil
+end
+
+-- real: eu me movimento
+actBtn("tp pra ele", function()
+    local _, tr = tgtRoot()
+    if tr then tpTo(tr.CFrame * CFrame.new(0, 0, 3)) end
+end)
+
+actBtn("seguir", function()
+    S.FollowTarget = selected
+end)
+
+actBtn("orbitar", function()
+    S.OrbitTarget = selected
+    S.FollowTarget = nil
+end)
+
+actBtn("parar de seguir", function()
+    S.FollowTarget = nil
+    S.OrbitTarget = nil
+end)
+
+-- fisica: ram contra ele (o impulso de colisao replica)
+actBtn("fling (ram)", function()
+    local _, tr = tgtRoot()
+    local myRoot = getRoot()
+    if not (tr and myRoot) then return end
+    myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.4)
+    myRoot.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+    for _ = 1, 12 do
+        myRoot.AssemblyAngularVelocity = Vector3.new(3e4, 3e4, 3e4)
+        RunService.Heartbeat:Wait()
+    end
+    myRoot.AssemblyAngularVelocity = Vector3.zero
+end)
+
+actBtn("jogar pro alto", function()
+    local _, tr = tgtRoot()
+    local myRoot = getRoot()
+    if not (tr and myRoot) then return end
+    myRoot.CFrame = tr.CFrame * CFrame.new(0, -3, 0)
+    myRoot.AssemblyAngularVelocity = Vector3.new(2e4, 2e4, 2e4)
+    RunService.Heartbeat:Wait()
+    myRoot.AssemblyAngularVelocity = Vector3.zero
+end)
+
+-- local: so a sua tela ve
+actBtn("congelar", function()
+    local c, tr = tgtRoot()
+    if not (c and tr) then return end
+    cacheRestore(c)
+    for _, d in next, c:GetDescendants() do
+        if d:IsA("BasePart") then d.Anchored = true end
+    end
+end)
+
+actBtn("descongelar", function()
+    local c = tgtRoot()
+    if c then doRestore(c) end
+end)
+
+actBtn("ragdoll", function()
+    local c = tgtRoot()
+    if not c then return end
+    local hum = c:FindFirstChildOfClass("Humanoid")
+    if hum then
+        pcall(function() hum:ChangeState(Enum.HumanoidStateType.Physics) end)
+        hum.PlatformStand = true
+    end
+end)
+
+actBtn("invisivel", function()
+    local c = tgtRoot()
+    if not c then return end
+    cacheRestore(c)
+    for _, d in next, c:GetDescendants() do
+        if d:IsA("BasePart") then
+            d.Transparency = 1
+            d.LocalTransparencyModifier = 1
+        end
+    end
+end)
+
+actBtn("giro louco", function()
+    local _, tr = tgtRoot()
+    if not tr then return end
+    for _ = 1, 60 do
+        tr.CFrame = tr.CFrame * CFrame.Angles(0, math.rad(40), 0)
+        RunService.Heartbeat:Wait()
+    end
+end)
+
+actBtn("reset total", function()
+    local c = tgtRoot()
+    if c then doRestore(c) end
+    S.FollowTarget = nil
+    S.OrbitTarget = nil
+end)
+
+hint(pTroll, "fling / alto / tp / seguir = real (o servidor ve).\ncongelar / ragdoll / invisivel / giro = local (so na sua tela).")
+
+-- ============================================================
 -- INPUT
 -- ============================================================
 track(UserInputService.JumpRequest:Connect(function()
@@ -782,6 +1008,7 @@ local espAcc = 0
 local flyVel = nil
 local carVel, carForce = nil, nil
 local lastCarBase = nil
+local orbitAngle = 0
 
 local function onChar(char)
     local hum  = char:WaitForChild("Humanoid")
@@ -847,6 +1074,28 @@ track(RunService.Heartbeat:Connect(function(dt)
         end
         if root.AssemblyLinearVelocity.Magnitude > 300 then
             root.AssemblyLinearVelocity = Vector3.zero
+        end
+    end
+
+    -- follow / orbit (meu personagem, replica normal)
+    if S.FollowTarget then
+        local tr = rootOf(S.FollowTarget)
+        if tr then
+            root.CFrame = tr.CFrame * CFrame.new(0, 0, 4)
+            root.AssemblyLinearVelocity = Vector3.zero
+        else
+            S.FollowTarget = nil
+        end
+    elseif S.OrbitTarget then
+        local tr = rootOf(S.OrbitTarget)
+        if tr then
+            orbitAngle = orbitAngle + dt * 2
+            root.CFrame = tr.CFrame * CFrame.new(
+                math.cos(orbitAngle) * 6, 2, math.sin(orbitAngle) * 6
+            )
+            root.AssemblyLinearVelocity = Vector3.zero
+        else
+            S.OrbitTarget = nil
         end
     end
 
