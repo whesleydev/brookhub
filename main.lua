@@ -55,8 +55,6 @@ local CFG = {
     Accent    = "roxo",
     Scale     = 1,
     Opacity   = 1,
-    AutoOutfit = false,
-    Outfit    = "",
 }
 
 local connections = {}
@@ -82,7 +80,7 @@ end
 -- ============================================================
 -- UI
 -- ============================================================
-local TAB_NAMES = { "player", "fly", "car", "esp", "tp", "troll", "extra", "avatar", "dash", "config" }
+local TAB_NAMES = { "player", "fly", "car", "esp", "tp", "troll", "extra", "dash", "config" }
 local TABS = {}
 local Rayfield, RFWindow, MODE = nil, nil, "custom"
 
@@ -2102,208 +2100,6 @@ end
 genv().Brook = Brook
 
 -- ============================================================
--- AVATAR  (salvar / carregar skin + tamanho)
--- ============================================================
-local Avatar = {}
-
-local DESC_PROPS = {
-    "HeadColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor", "TorsoColor",
-    "BodyTypeScale", "BodyHeightScale", "BodyWidthScale", "BodyDepthScale", "HeadScale", "ProportionScale",
-    "Shirt", "Pants", "TShirt", "Face",
-    "HairAccessory", "HatAccessory", "FaceAccessory", "NeckAccessory",
-    "ShoulderAccessory", "FrontAccessory", "BackAccessory", "WaistAccessory",
-    "IdleAnimation", "WalkAnimation", "RunAnimation", "JumpAnimation",
-    "FallAnimation", "ClimbAnimation", "SwimAnimation", "SwimIdleAnimation",
-    "EmoteAnimation", "MoodAnimation",
-}
-
-local DIR = "BrookHub"
-
-local function hasFiles()
-    return type(writefile) == "function"
-        and type(readfile) == "function"
-        and type(isfile) == "function"
-end
-
-local function ensureDir()
-    if type(makefolder) == "function" and type(isfolder) == "function" then
-        if not isfolder(DIR) then pcall(makefolder, DIR) end
-    end
-end
-
-local function pathFor(name)
-    return DIR .. "/" .. name .. ".lua"
-end
-
-local function serTable(t)
-    local out = { "return {" }
-    for k, v in next, t do
-        if type(v) == "number" then
-            out[#out + 1] = string.format("  [%q] = %d,", k, v)
-        elseif type(v) == "string" then
-            out[#out + 1] = string.format("  [%q] = %q,", k, v)
-        end
-    end
-    out[#out + 1] = "}"
-    return table.concat(out, "\n")
-end
-
-function Avatar.Snapshot()
-    local hum = getHum()
-    if not hum then return nil, "sem humanoid" end
-    local ok, desc = pcall(function() return hum:GetAppliedDescription() end)
-    if not ok or not desc then return nil, "nao consegui ler a description" end
-
-    local data = {}
-    for _, prop in next, DESC_PROPS do
-        pcall(function()
-            local v = desc[prop]
-            if type(v) == "number" or type(v) == "string" then
-                data[prop] = v
-            end
-        end)
-    end
-    return data
-end
-
-function Avatar.Save(name)
-    if not name or name == "" then return nil, "da um nome pro outfit" end
-    local data, err = Avatar.Snapshot()
-    if not data then return nil, err end
-
-    genv().BrookOutfits = genv().BrookOutfits or {}
-    genv().BrookOutfits[name] = data
-
-    if hasFiles() then
-        ensureDir()
-        local ok = pcall(writefile, pathFor(name), serTable(data))
-        if ok then return true, "salvo em " .. pathFor(name) end
-        return true, "salvo na sessao (writefile falhou)"
-    end
-    return true, "salvo na sessao (executor sem writefile)"
-end
-
-function Avatar.List()
-    local out = {}
-    local seen = {}
-    if hasFiles() then
-        ensureDir()
-        local ok, files = pcall(listfiles, DIR)
-        if ok and files then
-            for _, f in next, files do
-                local name = f:match("([^/\\]+)%.lua$")
-                if name and not seen[name] then
-                    seen[name] = true
-                    out[#out + 1] = name
-                end
-            end
-        end
-    end
-    for name in next, (genv().BrookOutfits or {}) do
-        if not seen[name] then
-            seen[name] = true
-            out[#out + 1] = name
-        end
-    end
-    table.sort(out)
-    return out
-end
-
-function Avatar.Load(name)
-    if not name or name == "" then return nil, "escolhe um outfit" end
-    local data = genv().BrookOutfits and genv().BrookOutfits[name]
-
-    if not data and hasFiles() and isfile(pathFor(name)) then
-        local ok, res = pcall(function()
-            return loadstring(readfile(pathFor(name)))()
-        end)
-        if ok and type(res) == "table" then data = res end
-    end
-
-    if not data then return nil, "outfit nao encontrado: " .. name end
-    return Avatar.ApplyData(data)
-end
-
-function Avatar.ApplyData(data)
-    local hum = getHum()
-    if not hum then return nil, "sem humanoid" end
-
-    local desc = Instance.new("HumanoidDescription")
-    for prop, v in next, data do
-        pcall(function() desc[prop] = v end)
-    end
-
-    local ok, err = pcall(function() hum:ApplyDescription(desc) end)
-    if not ok then
-        return nil, "ApplyDescription falhou: " .. tostring(err)
-    end
-    return true
-end
-
-function Avatar.Delete(name)
-    if hasFiles() and isfile(pathFor(name)) then
-        pcall(delfile, pathFor(name))
-    end
-    if genv().BrookOutfits then genv().BrookOutfits[name] = nil end
-    return true
-end
-
-function Avatar.FromUserName(username)
-    if not username or username == "" then return nil, "digita um nome" end
-    local ok, userId = pcall(function()
-        return Players:GetUserIdFromNameAsync(username)
-    end)
-    if not ok or not userId then return nil, "usuario nao encontrado: " .. username end
-
-    local ok2, desc = pcall(function()
-        return Players:GetHumanoidDescriptionFromUserId(userId)
-    end)
-    if not ok2 or not desc then return nil, "sem description pra esse usuario" end
-
-    local hum = getHum()
-    if not hum then return nil, "sem humanoid" end
-    local ok3 = pcall(function() hum:ApplyDescription(desc) end)
-    if not ok3 then return nil, "falha ao aplicar" end
-    return true, "avatar de " .. username .. " aplicado"
-end
-
-function Avatar.CopyFrom(plr)
-    local tHum = plr and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-    local hum = getHum()
-    if not (tHum and hum) then return nil, "sem humanoid" end
-    local ok, desc = pcall(function() return tHum:GetAppliedDescription() end)
-    if not ok or not desc then return nil, "nao consegui ler" end
-    local ok2 = pcall(function() hum:ApplyDescription(desc) end)
-    if not ok2 then return nil, "falha ao aplicar" end
-    return true
-end
-
-function Avatar.SetScale(n)
-    local char = getChar()
-    local hum = getHum()
-    if not (char and hum) then return nil, "sem char" end
-    n = math.clamp(n, 0.5, 3)
-
-    local ok = pcall(function()
-        local desc = hum:GetAppliedDescription()
-        desc.BodyHeightScale = n
-        desc.BodyWidthScale = n
-        desc.BodyDepthScale = n
-        desc.HeadScale = n
-        desc.BodyTypeScale = desc.BodyTypeScale
-        hum:ApplyDescription(desc)
-    end)
-
-    if not ok then
-        pcall(function() char:ScaleTo(n) end)
-    end
-    return true, "escala " .. n
-end
-
-genv().Brook = genv().Brook or {}
-genv().Brook.Avatar = Avatar
-
--- ============================================================
 -- CARRY / SNIFFER
 -- ============================================================
 local unpackFn = table.unpack or unpack
@@ -2558,8 +2354,6 @@ local pTroll  = makeTab("troll")
 print("[brook] tab troll -> " .. tostring(pTroll ~= nil))
 local pExtra  = makeTab("extra")
 print("[brook] tab extra -> " .. tostring(pExtra ~= nil))
-local pAvatar = makeTab("avatar")
-print("[brook] tab avatar -> " .. tostring(pAvatar ~= nil))
 local pDash   = makeTab("dash")
 local pConfig = makeTab("config")
 print("[brook] tab dash -> " .. tostring(pDash ~= nil))
@@ -2568,6 +2362,13 @@ print("[brook] tab config -> " .. tostring(pConfig ~= nil))
 -- ---------------- PLAYER -----------------------------------
 section(pPlayer, "movement")
 slider(pPlayer, "walkspeed", 16, 400, 16, function(v) S.WalkSpeed = v end)
+
+section(pPlayer, "spin")
+toggle(pPlayer, "spin ligado", false, function(v)
+    Spin.Enabled = v
+    notify(v and "girando" or "spin desligado")
+end)
+slider(pPlayer, "velocidade do spin", 1, 20, 5, function(v) Spin.Speed = v end)
 slider(pPlayer, "jumppower", 50, 600, 50, function(v) S.JumpPower = v end)
 toggle(pPlayer, "infinite jump", false, function(v) S.InfJump = v end)
 
@@ -3022,9 +2823,7 @@ slider(pExtra, "fov", 40, 120, 70, function(v)
     if FOV.Enabled then applyFov() end
 end)
 
-section(pExtra, "spin")
-toggle(pExtra, "spin", false, function(v) Spin.Enabled = v end)
-slider(pExtra, "spin speed", 1, 20, 5, function(v) Spin.Speed = v end)
+
 
 section(pExtra, "auto work")
 button(pExtra, "AUTOWORK (prompts perto)", function()
@@ -3061,103 +2860,6 @@ button(pExtra, "claim daily", function()
 end)
 hint(pExtra, "todo Brook.* esta em getgenv().Brook\nex: Brook.Debug.ListRemotes()")
 
-
--- ---------------- AVATAR -----------------------------------
-local avName = "meu_outfit"
-local avUser = ""
-
-section(pAvatar, "salvar outfit")
-textbox(pAvatar, "nome do outfit", function(t) avName = t end)
-button(pAvatar, "SALVAR OUTFIT ATUAL", function()
-    local ok, msg = Avatar.Save(avName)
-    if ok then CFG.Outfit = avName end
-    notify(ok and (msg or "salvo") or ("erro: " .. tostring(msg)))
-end)
-
-section(pAvatar, "carregar outfit")
-
-local avList, avDrop
-
-local function buildAvList()
-    local names = Avatar.List()
-
-    if MODE == "rayfield" then
-        local opts = names
-        if #opts == 0 then opts = { "(nenhum)" } end
-        if not avDrop then
-            avDrop = pAvatar:CreateDropdown({
-                Name = "outfit salvo", Options = opts, CurrentOption = {},
-                MultipleOptions = false, Searchable = true,
-                Callback = function(opt)
-                    if opt == "(nenhum)" then return end
-                    local ok, msg = Avatar.Load(opt)
-                    notify(ok and ("aplicado: " .. opt) or ("erro: " .. tostring(msg)))
-                end,
-            })
-        else
-            pcall(function() avDrop:Refresh(opts) end)
-        end
-        notify(#names .. " outfits")
-        return
-    end
-
-    if avList then avList:Destroy() end
-    avList = new("Frame", { Parent = pAvatar, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ZIndex = 5 })
-    new("UIListLayout", { Parent = avList, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
-
-    if #names == 0 then
-        new("TextLabel", {
-            Parent = avList, Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1,
-            Text = "nenhum outfit salvo", TextColor3 = MUTED,
-            TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.Gotham, TextSize = 10, ZIndex = 5,
-        })
-        avList.Size = UDim2.new(1, 0, 0, 26)
-        return
-    end
-
-    for _, name in next, names do
-        local row = new("TextButton", {
-            Parent = avList, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = PANEL,
-            Text = "  " .. name .. "   >", TextColor3 = TXT,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            Font = Enum.Font.Gotham, TextSize = 11, BorderSizePixel = 0, ZIndex = 5,
-        })
-        corner(row, 6)
-        row.MouseButton1Click:Connect(function()
-            local ok, msg = Avatar.Load(name)
-            notify(ok and ("aplicado: " .. name) or ("erro: " .. tostring(msg)))
-        end)
-    end
-    avList.Size = UDim2.new(1, 0, 0, #names * 33)
-end
-button(pAvatar, "atualizar lista de outfits", buildAvList)
-
-section(pAvatar, "de outro jogador")
-textbox(pAvatar, "username aqui", function(t) avUser = t end)
-button(pAvatar, "CARREGAR AVATAR DO USERNAME", function()
-    local ok, msg = Avatar.FromUserName(avUser)
-    notify(ok and (msg or "aplicado") or ("erro: " .. tostring(msg)))
-end)
-button(pAvatar, "copiar do alvo da aba troll", function()
-    if not trollSelected then return notify("escolhe um alvo na aba troll") end
-    local ok, msg = Avatar.CopyFrom(trollSelected)
-    notify(ok and ("copiado de " .. trollSelected.Name) or ("erro: " .. tostring(msg)))
-end)
-button(pAvatar, "deletar outfit com esse nome", function()
-    Avatar.Delete(avName)
-    notify("apagado: " .. avName)
-    buildAvList()
-end)
-
-section(pAvatar, "tamanho")
-slider(pAvatar, "escala do corpo", 0.5, 3, 1, function(v)
-    S.AvatarScale = v
-end)
-button(pAvatar, "APLICAR TAMANHO", function()
-    local ok, msg = Avatar.SetScale(S.AvatarScale or 1)
-    notify(ok and (msg or "aplicado") or ("erro: " .. tostring(msg)))
-end)
-hint(pAvatar, "salva skin + acessorios + cores + escala.\ncom writefile os outfits ficam salvos entre sessoes.")
 
 -- ---------------- DASHBOARD --------------------------------
 local Dash = { acc = 0 }
@@ -3389,8 +3091,6 @@ local function saveConfig()
         string.format("Accent = %q,", CFG.Accent),
         string.format("Scale = %s,", tostring(CFG.Scale)),
         string.format("Opacity = %s,", tostring(CFG.Opacity)),
-        string.format("AutoOutfit = %s,", tostring(CFG.AutoOutfit)),
-        string.format("Outfit = %q,", tostring(CFG.Outfit)),
         "}",
     }, "\n")
     local ok = pcall(writefile, CFG_PATH, body)
@@ -3451,13 +3151,6 @@ if MODE == "custom" then
     end)
 end
 
-section(pConfig, "comportamento")
-toggle(pConfig, "aplicar outfit ao nascer", CFG.AutoOutfit, function(v)
-    CFG.AutoOutfit = v
-    notify(v and "outfit automatico ligado" or "outfit automatico desligado")
-end)
-hint(pConfig, "brookhaven tem o proprio sistema de roupa no servidor.\npor isso sua skin volta ao entrar de novo — o script aplica de novo a cada spawn se isso estiver ligado.")
-
 section(pConfig, "arquivo")
 button(pConfig, "salvar config", function()
     local ok, msg = saveConfig()
@@ -3476,7 +3169,6 @@ end)
 button(pConfig, "resetar config", function()
     CFG.Lang, CFG.Accent = "pt", "roxo"
     CFG.Scale, CFG.Opacity = 1, 1
-    CFG.AutoOutfit, CFG.Outfit = false, ""
     applyScale()
     applyAccent()
     applyOpacity()
@@ -3500,12 +3192,6 @@ task.spawn(function()
         task.wait(0.75)
     end
 end)
-
-track(LP.CharacterAdded:Connect(function()
-    if not CFG.AutoOutfit or CFG.Outfit == "" then return end
-    task.wait(2.5)
-    pcall(function() Avatar.Load(CFG.Outfit) end)
-end))
 
 track(LP.CharacterAdded:Connect(function()
     task.wait(0.5)
