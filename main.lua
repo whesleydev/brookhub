@@ -96,7 +96,7 @@ end
 -- ============================================================
 -- UI
 -- ============================================================
-local TAB_NAMES = { "player", "car", "esp", "troll", "dash" }
+local TAB_NAMES = { "player", "car", "esp", "troll", "configs" }
 local TABS = {}
 local Rayfield, RFWindow, MODE = nil, nil, "custom"
 
@@ -2430,9 +2430,9 @@ print("[brook] tab esp -> " .. tostring(pEsp ~= nil))
 local pMisc   = makeTab("troll")
 print("[brook] tab troll -> " .. tostring(pMisc ~= nil))
 local pTp, pTroll, pExtra = pMisc, pMisc, pMisc
-local pDash   = makeTab("dash")
+local pDash   = makeTab("configs")
 local pConfig = pDash
-print("[brook] tab dash -> " .. tostring(pDash ~= nil))
+print("[brook] tab configs -> " .. tostring(pDash ~= nil))
 
 -- ---------------- PLAYER -----------------------------------
 section(pPlayer, "player — movimento")
