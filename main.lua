@@ -212,7 +212,7 @@ local pages, activeTab = {}, nil
 
 local function makeTab(name)
     local btn = new("TextButton", {
-        Parent = TabBar, Size = UDim2.new(0, 43, 1, 0), BackgroundColor3 = PANEL,
+        Parent = TabBar, Size = UDim2.new(0, 36, 1, 0), BackgroundColor3 = PANEL,
         Text = name, TextColor3 = MUTED, Font = Enum.Font.GothamMedium,
         TextSize = 10, BorderSizePixel = 0,
     })
@@ -796,6 +796,215 @@ local function espUpdate()
 end
 
 -- ============================================================
+-- OBJECT ESP (npc / carro / item / casa)
+-- ============================================================
+local OBJ = {
+    Npc     = false,
+    Vehicle = false,
+    Item    = false,
+    House   = false,
+    MaxDist = 400,
+}
+
+local OBJC = {
+    npc     = Color3.fromRGB(255, 210, 80),
+    vehicle = Color3.fromRGB(90, 200, 255),
+    item    = Color3.fromRGB(120, 255, 140),
+    house   = Color3.fromRGB(255, 130, 200),
+}
+
+local objTags = {}
+
+local function clearObjEsp()
+    for inst, bb in next, objTags do
+        pcall(function() bb:Destroy() end)
+    end
+    objTags = {}
+end
+
+local function tagInstance(inst, text, color)
+    local host = inst
+    if inst:IsA("Model") then
+        host = inst.PrimaryPart or inst:FindFirstChildWhichIsA("BasePart")
+    end
+    if not host then return end
+
+    local bb = objTags[host]
+    if not bb or not bb.Parent then
+        bb = Instance.new("BillboardGui")
+        bb.Size = UDim2.new(0, 170, 0, 26)
+        bb.AlwaysOnTop = true
+        bb.StudsOffset = Vector3.new(0, 2.2, 0)
+        bb.MaxDistance = OBJ.MaxDist
+
+        local lbl = Instance.new("TextLabel")
+        lbl.Size = UDim2.new(1, 0, 1, 0)
+        lbl.BackgroundTransparency = 1
+        lbl.Font = Enum.Font.GothamBold
+        lbl.TextSize = 12
+        lbl.TextStrokeTransparency = 0.5
+        lbl.TextWrapped = true
+        lbl.Parent = bb
+
+        bb.Parent = host
+        objTags[host] = bb
+    end
+    local lbl = bb:FindFirstChildOfClass("TextLabel")
+    if lbl then
+        lbl.Text = text
+        lbl.TextColor3 = color
+    end
+    bb.MaxDistance = OBJ.MaxDist
+end
+
+local ITEM_WORDS = {
+    "cash", "money", "food", "pizza", "burger", "donut", "drink",
+    "ice", "clothes", "shirt", "pants", "hat", "hair", "accessory",
+    "gift", "toy", "ball", "apple",
+}
+
+local function isPlayerModel(model)
+    return Players:GetPlayerFromCharacter(model) ~= nil
+end
+
+local function objEspUpdate()
+    local root = getRoot()
+    if not root then return end
+    local myPos = root.Position
+    local wanted = {}
+
+    local counts = { npc = 0, vehicle = 0, item = 0, house = 0 }
+    local CAP = 30
+
+    for _, d in next, workspace:GetDescendants() do
+        if d:IsA("Model") then
+            local hum = d:FindFirstChildOfClass("Humanoid")
+            local seat = d:FindFirstChildWhichIsA("VehicleSeat", true)
+            local nameL = d.Name:lower()
+
+            local ok, cf = pcall(function() return (d:GetBoundingBox()) end)
+            local dist = (ok and cf) and (cf.Position - myPos).Magnitude or 9999
+            if dist <= OBJ.MaxDist then
+                if OBJ.Npc and hum and not isPlayerModel(d) and counts.npc < CAP then
+                    counts.npc = counts.npc + 1
+                    wanted[d] = { text = "NPC  " .. d.Name .. "  [" .. math.floor(dist) .. "m]", color = OBJC.npc }
+                elseif OBJ.Vehicle and seat and counts.vehicle < CAP then
+                    counts.vehicle = counts.vehicle + 1
+                    local driver = "sem dono"
+                    local h = seat.Occupant
+                    if h then
+                        local plr = Players:GetPlayerFromCharacter(h.Parent)
+                        driver = plr and plr.Name or h.Parent.Name
+                    end
+                    wanted[d] = {
+                        text = d.Name .. "  [" .. driver .. "]  " .. math.floor(dist) .. "m",
+                        color = OBJC.vehicle,
+                    }
+                elseif OBJ.House and counts.house < CAP then
+                    if nameL:find("house") or nameL:find("home") or d:FindFirstChild("Door") then
+                        counts.house = counts.house + 1
+                        wanted[d] = {
+                            text = d.Name .. "  " .. math.floor(dist) .. "m",
+                            color = OBJC.house,
+                        }
+                    end
+                end
+            end
+        elseif OBJ.Item and d:IsA("BasePart") and counts.item < CAP then
+            local n = d.Name:lower()
+            local hitWord = false
+            for _, w in next, ITEM_WORDS do
+                if n:find(w, 1, true) then hitWord = true break end
+            end
+            if hitWord then
+                local dist = (d.Position - myPos).Magnitude
+                if dist <= OBJ.MaxDist then
+                    counts.item = counts.item + 1
+                    wanted[d] = {
+                        text = d.Name .. "  " .. math.floor(dist) .. "m",
+                        color = OBJC.item,
+                    }
+                end
+            end
+        end
+    end
+
+    for host, bb in next, objTags do
+        if not wanted[host] or host.Parent == nil then
+            pcall(function() bb:Destroy() end)
+            objTags[host] = nil
+        end
+    end
+    for inst, data in next, wanted do
+        tagInstance(inst, data.text, data.color)
+    end
+end
+
+-- ============================================================
+-- CROSSHAIR / FOV / SPIN
+-- ============================================================
+local CH = { Enabled = false, Size = 10, Gap = 4, Thick = 1.5 }
+local CHColor = Color3.fromRGB(140, 100, 255)
+local chGui = nil
+local chParts = {}
+
+local function buildCrosshair()
+    if chGui then chGui:Destroy() end
+    chGui = Instance.new("ScreenGui")
+    chGui.Name = "BrookCross"
+    chGui.ResetOnSpawn = false
+    chGui.IgnoreGuiInset = true
+    chGui.DisplayOrder = 9997
+    if not pcall(function() chGui.Parent = CoreGui end) then
+        chGui.Parent = LP:WaitForChild("PlayerGui")
+    end
+
+    chParts = {}
+    local function bar(size, pos)
+        local f = Instance.new("Frame")
+        f.BackgroundColor3 = CHColor
+        f.BorderSizePixel = 0
+        f.Size = size
+        f.Position = pos
+        f.Parent = chGui
+        chParts[#chParts + 1] = f
+        return f
+    end
+    -- 4 traços + ponto
+    bar(UDim2.new(0, CH.Thick, 0, CH.Size), UDim2.new(0.5, -CH.Thick / 2, 0.5, -CH.Size - CH.Gap))
+    bar(UDim2.new(0, CH.Thick, 0, CH.Size), UDim2.new(0.5, -CH.Thick / 2, 0.5, CH.Gap))
+    bar(UDim2.new(0, CH.Size, 0, CH.Thick), UDim2.new(0.5, -CH.Size - CH.Gap, 0.5, -CH.Thick / 2))
+    bar(UDim2.new(0, CH.Size, 0, CH.Thick), UDim2.new(0.5, CH.Gap, 0.5, -CH.Thick / 2))
+    bar(UDim2.new(0, 2, 0, 2), UDim2.new(0.5, -1, 0.5, -1))
+end
+
+local function refreshCrosshair()
+    if CH.Enabled then
+        buildCrosshair()
+        showCross(CH.Enabled)
+    else
+        showCross(false)
+    end
+end
+
+function showCross(v)
+    if chGui then chGui.Enabled = v end
+end
+
+local FOV = { Enabled = false, Value = 70, Old = nil }
+local Spin = { Enabled = false, Speed = 5 }
+
+function applyFov()
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    if FOV.Enabled then
+        cam.FieldOfView = FOV.Value
+    elseif FOV.Old then
+        cam.FieldOfView = FOV.Old
+    end
+end
+
+-- ============================================================
 -- NOCLIP
 -- ============================================================
 local function setNoCollide(model, on)
@@ -1056,6 +1265,417 @@ local function aimPosition()
 end
 
 -- ============================================================
+-- BROOK API  (exposed as getgenv().Brook)
+-- ============================================================
+local Brook = { _version = "1.0" }
+
+-- ---------- remote index ------------------------------------
+local rList, rMap = nil, nil
+
+local function buildRemoteIndex()
+    if rList then return end
+    rList, rMap = {}, {}
+    for _, d in next, game:GetDescendants() do
+        if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
+            rList[#rList + 1] = d
+            local k = d.Name:lower()
+            if not rMap[k] then rMap[k] = d end
+        end
+    end
+end
+
+local function findRemote(...)
+    buildRemoteIndex()
+    local words = { ... }
+    for _, w in next, words do
+        local k = tostring(w):lower()
+        for _, r in next, rList do
+            if r.Name:lower():find(k, 1, true) then return r end
+        end
+    end
+    return nil
+end
+
+local function invoke(keywords, ...)
+    local r = findRemote(table.unpack(keywords))
+    if not r then
+        return nil, "remote nao encontrado: " .. table.concat(keywords, "/")
+    end
+    local args = { ... }
+    local ok, res = pcall(function()
+        if r:IsA("RemoteEvent") then
+            r:FireServer(table.unpack(args))
+            return true
+        end
+        return r:InvokeServer(table.unpack(args))
+    end)
+    if not ok then return nil, "falha ao chamar " .. r.Name end
+    return res == nil and true or res
+end
+
+-- ---------- money -------------------------------------------
+function Brook.Money.Get()
+    local stats = LP:FindFirstChild("leaderstats")
+    if stats then
+        for _, v in next, stats:GetChildren() do
+            local n = v.Name:lower()
+            if n:find("cash") or n:find("money") then return v.Value end
+        end
+    end
+    return nil, "saldo nao exposto ao cliente (nao existe leaderstat)"
+end
+
+function Brook.Money.ClaimDaily()
+    return invoke({ "daily", "claim", "reward", "login" })
+end
+
+function Brook.Money.ClaimSalary()
+    return invoke({ "salary", "paycheck", "wage" })
+end
+
+function Brook.Money.SellAll()
+    return invoke({ "sellall", "sell" })
+end
+
+function Brook.Money.Transfer(plr, amount)
+    return invoke({ "transfer", "give", "pay" }, plr, amount)
+end
+
+function Brook.Money.Deposit(amount)
+    return invoke({ "deposit", "bank" }, amount)
+end
+
+function Brook.Money.Withdraw(amount)
+    return invoke({ "withdraw", "bank" }, amount)
+end
+
+-- ---------- job ---------------------------------------------
+function Brook.Job.GetCurrent()
+    return nil, "emprego nao exposto ao cliente"
+end
+
+function Brook.Job.Apply(name)
+    return invoke({ "apply", "job", "hire" }, name)
+end
+
+function Brook.Job.ClockIn()
+    return invoke({ "clock", "shift", "work" })
+end
+
+function Brook.Job.Quit()
+    return invoke({ "quit", "resign", "leavejob" })
+end
+
+function Brook.Job.CompleteTask(id)
+    return invoke({ "task", "complete" }, id)
+end
+
+-- ---------- prompt farming (real) ---------------------------
+local function promptsNear(radius, keywords)
+    local out = {}
+    local root = getRoot()
+    if not root then return out end
+    for _, d in next, workspace:GetDescendants() do
+        if d:IsA("ProximityPrompt") then
+            local host = d.Parent
+            if host and host:IsA("BasePart") then
+                local dist = (host.Position - root.Position).Magnitude
+                if dist <= radius then
+                    local okName = true
+                    if keywords then
+                        okName = nameHasAny(d.Name .. " " .. host.Name, keywords)
+                    end
+                    if okName then out[#out + 1] = { prompt = d, part = host, dist = dist } end
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.dist < b.dist end)
+    return out
+end
+
+function nameHasAny(text, words)
+    local t = text:lower()
+    for _, w in next, words do
+        if t:find(w:lower(), 1, true) then return true end
+    end
+    return false
+end
+
+local function firePrompt(p)
+    pcall(function() p:InputHoldBegin() end)
+    task.wait(0.08)
+    pcall(function() p:InputHoldEnd() end)
+end
+
+local autoWorkOn = false
+local autoWorkTask = nil
+
+function Brook.Job.AutoWork(keywords, radius)
+    if autoWorkOn then return true end
+    autoWorkOn = true
+    autoWorkTask = task.spawn(function()
+        while autoWorkOn do
+            local list = promptsNear(radius or 200, keywords)
+            for _, item in next, list do
+                if not autoWorkOn then break end
+                local root = getRoot()
+                if root then
+                    root.CFrame = item.part.CFrame * CFrame.new(0, 3, 0)
+                    task.wait(0.08)
+                    firePrompt(item.prompt)
+                    task.wait(0.35)
+                end
+            end
+            task.wait(0.5)
+        end
+    end)
+    return true
+end
+
+function Brook.Job.StopAutoWork()
+    autoWorkOn = false
+    return true
+end
+
+-- ---------- house -------------------------------------------
+function Brook.House.Get() return nil, "nao exposto" end
+function Brook.House.Buy(id) return invoke({ "buyhouse", "housebuy" }, id) end
+function Brook.House.PayRent() return invoke({ "rent", "payrent" }) end
+function Brook.House.Lock() return invoke({ "lock", "door" }) end
+function Brook.House.Furnish(id, pos) return invoke({ "furnish", "place" }, id, pos) end
+function Brook.House.Invite(plr) return invoke({ "invite", "house" }, plr) end
+
+-- ---------- car ---------------------------------------------
+function Brook.Car.List()
+    local out = {}
+    for _, m in next, workspace:GetDescendants() do
+        if m:IsA("Model") and m:FindFirstChildWhichIsA("VehicleSeat", true) then
+            out[#out + 1] = m.Name
+        end
+    end
+    return out
+end
+
+function Brook.Car.Spawn(id) return invoke({ "spawncar", "carspawn", "vehicle" }, id) end
+function Brook.Car.Despawn() return invoke({ "despawn", "removecar" }) end
+function Brook.Car.Repair() return invoke({ "repair", "fixcar" }) end
+function Brook.Car.Refuel() return invoke({ "refuel", "gas", "fuel" }) end
+
+function Brook.Car.DriveTo(pos)
+    local model = getVehicle()
+    if not model then return nil, "nao estou em um carro" end
+    local base = model.PrimaryPart
+    if not base then return nil, "carro sem PrimaryPart" end
+    local bp = moverFor(base, "BrookCarPos", "BodyPosition")
+    bp.Position = pos
+    return true
+end
+
+-- ---------- inventory ---------------------------------------
+function Brook.Inventory.List()
+    local backpack = LP:FindFirstChild("Backpack")
+    local out = {}
+    if backpack then
+        for _, t in next, backpack:GetChildren() do
+            if t:IsA("Tool") then out[#out + 1] = t.Name end
+        end
+    end
+    local char = getChar()
+    if char then
+        for _, t in next, char:GetChildren() do
+            if t:IsA("Tool") then out[#out + 1] = t.Name .. " (equipado)" end
+        end
+    end
+    return out
+end
+
+function Brook.Inventory.Use(id) return invoke({ "use", "consume" }, id) end
+function Brook.Inventory.Equip(id)
+    local backpack = LP:FindFirstChild("Backpack")
+    local hum = getHum()
+    if backpack and hum then
+        local tool = backpack:FindFirstChild(id)
+        if tool then
+            hum:EquipTool(tool)
+            return true
+        end
+    end
+    return nil, "tool nao encontrada"
+end
+function Brook.Inventory.Drop(id, count) return invoke({ "drop", "dropitem" }, id, count) end
+function Brook.Inventory.Give(plr, id, count) return invoke({ "giveitem", "trade" }, plr, id, count) end
+
+-- ---------- social ------------------------------------------
+function Brook.Social.Emote(name)
+    local char = getChar()
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        pcall(function() hum:ChangeState(Enum.HumanoidStateType.Landed) end)
+    end
+    return invoke({ "emote", "dance" }, name)
+end
+function Brook.Social.Sit()
+    local hum = getHum()
+    if hum then hum.Sit = true return true end
+    return nil, "sem humanoid"
+end
+function Brook.Social.Sleep()
+    local hum = getHum()
+    if hum then hum.Sit = true return true end
+    return nil, "sem humanoid"
+end
+function Brook.Social.Hug(plr) return invoke({ "hug", "hugplayer" }, plr) end
+function Brook.Social.Kiss(plr) return invoke({ "kiss" }, plr) end
+function Brook.Social.Call(plr) return invoke({ "call", "phone" }, plr) end
+
+-- ---------- util --------------------------------------------
+local waypointMap = {}
+
+function Brook.Util.TeleportTo(pos)
+    local root = getRoot()
+    if not root then return nil, "sem char" end
+    root.CFrame = CFrame.new(pos)
+    return true
+end
+
+function Brook.Util.TeleportToPlayer(plr)
+    local tr = rootOf(plr)
+    if not tr then return nil, "player sem root" end
+    getRoot().CFrame = tr.CFrame * CFrame.new(0, 0, 3)
+    return true
+end
+
+function Brook.Util.SetWaypoint(name)
+    local root = getRoot()
+    if root then
+        waypointMap[name] = root.CFrame
+        return true
+    end
+    return nil, "sem char"
+end
+
+function Brook.Util.TeleportToWaypoint(name)
+    local cf = waypointMap[name]
+    if not cf then return nil, "waypoint nao existe: " .. tostring(name) end
+    getRoot().CFrame = cf
+    return true
+end
+
+function Brook.Util.WaypointList()
+    local out = {}
+    for k in next, waypointMap do out[#out + 1] = k end
+    return out
+end
+
+function Brook.Util.Noclip(enable)
+    S.Noclip = enable and true or false
+    return true
+end
+
+function Brook.Util.Fly(enable)
+    S.Fly = enable and true or false
+    return true
+end
+
+function Brook.Util.Speed(v) S.WalkSpeed = v return true end
+function Brook.Util.Jump(v) S.JumpPower = v return true end
+
+function Brook.Util.GodMode(enable)
+    S.GodMode = enable and true or false
+    return true
+end
+
+function Brook.Util.InfStamina(enable)
+    S.InfStamina = enable and true or false
+    return true
+end
+
+function Brook.Util.AutoHeal()
+    local hum = getHum()
+    if hum and hum.Health < hum.MaxHealth then
+        hum.Health = hum.MaxHealth
+        return true
+    end
+    return false
+end
+
+function Brook.Util.AutoEat()
+    return Brook.Job.AutoWork({ "eat", "food", "pizza", "burger", "drink" }, 60)
+end
+
+function Brook.Util.AutoPayRent()
+    return invoke({ "rent", "payrent" })
+end
+
+function Brook.Util.AutoRefuel()
+    return invoke({ "refuel", "gas" })
+end
+
+function Brook.Util.PartyTeleport()
+    local root = getRoot()
+    if not root then return nil, "sem char" end
+    return invoke({ "teleport", "bring" })
+end
+
+function Brook.Util.EmoteLoop(enable)
+    S.EmoteLoop = enable and true or false
+    return true
+end
+
+function Brook.Util.MoneyTracker()
+    local last = Brook.Money.Get()
+    if type(last) ~= "number" then return nil, "saldo nao legivel" end
+    task.delay(60, function()
+        local now = Brook.Money.Get()
+        if type(now) == "number" then
+            notify("ganho/min: " .. (now - last))
+        end
+    end)
+    return true
+end
+
+function Brook.Util.SafeFarm()
+    local root = getRoot()
+    if not root then return nil, "sem char" end
+    for _, plr in next, Players:GetPlayers() do
+        if plr ~= LP then
+            local tr = rootOf(plr)
+            if tr and (tr.Position - root.Position).Magnitude < 40 then
+                return nil, "player por perto: " .. plr.Name
+            end
+        end
+    end
+    return true
+end
+
+-- ---------- debug -------------------------------------------
+function Brook.Debug.ListRemotes()
+    buildRemoteIndex()
+    local out = {}
+    for _, r in next, rList do out[#out + 1] = r.Name end
+    table.sort(out)
+    return out
+end
+
+function Brook.Debug.FindRemote(word)
+    local r = findRemote(word)
+    if r then return r:GetFullName() end
+    return nil, "nao encontrado"
+end
+
+function Brook.Debug.DumpPrompts(radius)
+    local list = promptsNear(radius or 50)
+    local out = {}
+    for _, item in next, list do
+        out[#out + 1] = item.prompt.Name .. " @ " .. item.part.Name
+    end
+    return out
+end
+
+genv().Brook = Brook
+
+-- ============================================================
 -- CARRY / SNIFFER
 -- ============================================================
 local unpackFn = table.unpack or unpack
@@ -1302,6 +1922,7 @@ local pCar    = makeTab("car")
 local pEsp    = makeTab("esp")
 local pTp     = makeTab("tp")
 local pTroll  = makeTab("troll")
+local pExtra  = makeTab("extra")
 
 -- ---------------- PLAYER -----------------------------------
 section(pPlayer, "movement")
@@ -1410,8 +2031,15 @@ toggle(pEsp, "tracer", false, function(v) ESP.Tracer = v bumpESP() end)
 toggle(pEsp, "chams", false, function(v) ESP.Chams = v bumpESP() end)
 toggle(pEsp, "flame", false, function(v) ESP.Flame = v bumpESP() end)
 
+section(pEsp, "objetos")
+toggle(pEsp, "npc esp", false, function(v) OBJ.Npc = v if not v then clearObjEsp() end end)
+toggle(pEsp, "vehicle esp", false, function(v) OBJ.Vehicle = v if not v then clearObjEsp() end end)
+toggle(pEsp, "item esp", false, function(v) OBJ.Item = v if not v then clearObjEsp() end end)
+toggle(pEsp, "house esp", false, function(v) OBJ.House = v if not v then clearObjEsp() end end)
+
 section(pEsp, "alcance")
 slider(pEsp, "distancia maxima", 50, 2000, 600, function(v) ESP.MaxDist = v end)
+slider(pEsp, "alcance objetos", 50, 1000, 400, function(v) OBJ.MaxDist = v end)
 
 section(pEsp, "cores")
 
@@ -1721,6 +2349,89 @@ end)
 section(pTroll, "ajuste")
 slider(pTroll, "aura alcance", 5, 100, 25, function(v) S.AuraRadius = v end)
 
+
+-- ---------------- EXTRA ------------------------------------
+section(pExtra, "crosshair")
+toggle(pExtra, "crosshair custom", false, function(v)
+    CH.Enabled = v
+    if v then
+        buildCrosshair()
+        showCross(true)
+    else
+        showCross(false)
+    end
+end)
+slider(pExtra, "tamanho", 4, 40, 10, function(v) CH.Size = v if CH.Enabled then refreshCrosshair() end end)
+slider(pExtra, "gap", 0, 20, 4, function(v) CH.Gap = v if CH.Enabled then refreshCrosshair() end end)
+slider(pExtra, "espessura", 1, 5, 2, function(v) CH.Thick = v if CH.Enabled then refreshCrosshair() end end)
+slider(pExtra, "cor R", 0, 255, 140, function(v)
+    CHColor = Color3.fromRGB(v, CHColor.G * 255, CHColor.B * 255)
+    if CH.Enabled then refreshCrosshair() end
+end)
+slider(pExtra, "cor G", 0, 255, 100, function(v)
+    CHColor = Color3.fromRGB(CHColor.R * 255, v, CHColor.B * 255)
+    if CH.Enabled then refreshCrosshair() end
+end)
+slider(pExtra, "cor B", 0, 255, 255, function(v)
+    CHColor = Color3.fromRGB(CHColor.R * 255, CHColor.G * 255, v)
+    if CH.Enabled then refreshCrosshair() end
+end)
+
+section(pExtra, "camera")
+toggle(pExtra, "fov changer", false, function(v)
+    local cam = workspace.CurrentCamera
+    if v then
+        FOV.Old = cam and cam.FieldOfView or 70
+        FOV.Enabled = true
+    else
+        FOV.Enabled = false
+    end
+    applyFov()
+end)
+slider(pExtra, "fov", 40, 120, 70, function(v)
+    FOV.Value = v
+    if FOV.Enabled then applyFov() end
+end)
+
+section(pExtra, "spin")
+toggle(pExtra, "spin", false, function(v) Spin.Enabled = v end)
+slider(pExtra, "spin speed", 1, 20, 5, function(v) Spin.Speed = v end)
+
+section(pExtra, "auto work")
+button(pExtra, "AUTOWORK (prompts perto)", function()
+    Brook.Job.AutoWork({ "work", "job", "order", "cook", "deliver", "serve" }, 120)
+    notify("autowork ligado")
+end)
+button(pExtra, "PARAR autowork", function()
+    Brook.Job.StopAutoWork()
+    notify("autowork parado")
+end)
+slider(pExtra, "auto eat raio", 20, 200, 60, function(v) S.AutoEatRadius = v end)
+button(pExtra, "auto eat on", function()
+    Brook.Util.AutoEat()
+    notify("procurando comida perto")
+end)
+
+section(pExtra, "brook api")
+button(pExtra, "contar remotes do jogo", function()
+    local list = Brook.Debug.ListRemotes()
+    notify(#list .. " remotes encontrados")
+end)
+button(pExtra, "listar prompts perto", function()
+    local list = Brook.Debug.DumpPrompts(30)
+    notify(#list .. " prompts (print no console)")
+    for _, v in next, list do print(v) end
+end)
+button(pExtra, "ver saldo (Money.Get)", function()
+    local v, err = Brook.Money.Get()
+    notify(v and ("saldo: " .. tostring(v)) or ("erro: " .. tostring(err)))
+end)
+button(pExtra, "claim daily", function()
+    local ok, err = Brook.Money.ClaimDaily()
+    notify(ok and "daily enviado" or ("erro: " .. tostring(err)))
+end)
+hint(pExtra, "todo Brook.* esta em getgenv().Brook\nex: Brook.Debug.ListRemotes()")
+
 -- ============================================================
 -- INPUT
 -- ============================================================
@@ -1744,6 +2455,8 @@ local spawnFrame = nil
 local flyVel = nil
 local orbitAngle = 0
 local wasInCar = false
+local objAcc = 0
+local emoteAcc = 0
 
 local function clearCarAll()
     for _, d in next, workspace:GetDescendants() do
@@ -1856,6 +2569,34 @@ track(RunService.Heartbeat:Connect(function(dt)
         end
     end
 
+    -- spin
+    if Spin.Enabled then
+        root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(Spin.Speed * 60 * dt), 0)
+    end
+
+    -- god mode / stamina
+    if S.GodMode and hum.Health < hum.MaxHealth then hum.Health = hum.MaxHealth end
+
+    -- emote loop
+    if S.EmoteLoop then
+        emoteAcc = emoteAcc + dt
+        if emoteAcc >= 4 then
+            emoteAcc = 0
+            pcall(function() Brook.Social.Emote("dance") end)
+        end
+    end
+
+    -- object esp
+    objAcc = objAcc + dt
+    if objAcc >= 0.5 then
+        objAcc = 0
+        if OBJ.Npc or OBJ.Vehicle or OBJ.Item or OBJ.House then
+            pcall(objEspUpdate)
+        else
+            if next(objTags) then clearObjEsp() end
+        end
+    end
+
     -- sniffer log
     if snifferOn then
         logAcc = logAcc + dt
@@ -1962,6 +2703,10 @@ genv().BrookHub = {
         pcall(function() dropGrab(false) end)
         pcall(clearCarAll)
         destroyESP()
+        pcall(clearObjEsp)
+        pcall(showCross, false)
+        if chGui then pcall(function() chGui:Destroy() end) end
+        pcall(function() Brook.Job.StopAutoWork() end)
         pcall(clearGhost)
         pcall(releaseCarry)
         pcall(function() PadGui:Destroy() end)
