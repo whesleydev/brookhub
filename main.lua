@@ -55,7 +55,22 @@ local CFG = {
     Accent    = "roxo",
     Scale     = 1,
     Opacity   = 1,
+    PadX      = nil,
+    PadY      = nil,
 }
+
+do
+    pcall(function()
+        if type(readfile) ~= "function" or type(isfile) ~= "function" then return end
+        if not isfile("BrookHub/config.lua") then return end
+        local t = loadstring(readfile("BrookHub/config.lua"))()
+        if type(t) == "table" then
+            for k, v in next, t do
+                if CFG[k] ~= nil then CFG[k] = v end
+            end
+        end
+    end)
+end
 
 local connections = {}
 local function track(c) connections[#connections + 1] = c return c end
@@ -1408,6 +1423,9 @@ end
 
 local FOV = { Enabled = false, Value = 70, Old = nil }
 local Spin = { Enabled = false, Speed = 5 }
+local Hover = { y = nil, vel = nil }
+local hoverVel = nil
+local hoverVel = nil
 
 function applyFov()
     local cam = workspace.CurrentCamera
@@ -2337,6 +2355,62 @@ padBtn("v", UDim2.new(0, 52, 0, 104), "down")
 padBtn("<", UDim2.new(0, 0, 0, 52), "left")
 padBtn(">", UDim2.new(0, 104, 0, 52), "right")
 
+local padHandle = Instance.new("TextButton")
+padHandle.Parent = Pad
+padHandle.Size = UDim2.new(0, 46, 0, 46)
+padHandle.Position = UDim2.new(0, 52, 0, 52)
+padHandle.BackgroundColor3 = Color3.fromRGB(60, 55, 85)
+padHandle.BackgroundTransparency = 0.35
+padHandle.Text = "::"
+padHandle.TextColor3 = Color3.fromRGB(220, 215, 240)
+padHandle.Font = Enum.Font.GothamBold
+padHandle.TextSize = 16
+padHandle.BorderSizePixel = 0
+padHandle.AutoButtonColor = false
+local padHandleCorner = Instance.new("UICorner")
+padHandleCorner.CornerRadius = UDim.new(1, 0)
+padHandleCorner.Parent = padHandle
+
+if CFG.PadX and CFG.PadY then
+    Pad.Position = UDim2.new(0, CFG.PadX, 0, CFG.PadY)
+end
+
+local padDrag, padDragStart, padDragPos
+padHandle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        padDrag = true
+        padDragStart = input.Position
+        padDragPos = Pad.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                padDrag = false
+                CFG.PadX = Pad.Position.X.Offset
+                CFG.PadY = Pad.Position.Y.Offset
+            end
+        end)
+    end
+end)
+
+track(UserInputService.InputChanged:Connect(function(input)
+    if not padDrag then return end
+    if input.UserInputType ~= Enum.UserInputType.MouseMovement
+    and input.UserInputType ~= Enum.UserInputType.Touch then return end
+    local d = input.Position - padDragStart
+    Pad.Position = UDim2.new(
+        padDragPos.X.Scale, padDragPos.X.Offset + d.X,
+        padDragPos.Y.Scale, padDragPos.Y.Offset + d.Y
+    )
+end))
+
+-- espaco sobe enquanto o hover esta ligado
+track(UserInputService.InputBegan:Connect(function(input, gp)
+    if gp or not S.Hover then return end
+    if input.KeyCode == Enum.KeyCode.Space then
+        Hover.y = (Hover.y or 0) + 8
+    end
+end))
+
 -- ============================================================
 -- PAGES
 -- ============================================================
@@ -2408,7 +2482,22 @@ toggle(pFly, "fly", false, function(v)
 end)
 slider(pFly, "velocidade", 10, 300, 60, function(v) S.FlySpeed = v end)
 section(pFly, "controle")
-hint(pFly, "pad aparece na tela quando liga o fly.\n^ sobe   v desce   < > strafe\nanalogico = frente/tras")
+hint(pFly, "arrasta a alca do pad pra mover ele onde quiser.\n^ sobe   v desce   < > strafe")
+
+section(pFly, "pulo no ar")
+toggle(pFly, "pulo no ar (hover)", false, function(v)
+    S.Hover = v
+    if not v then Hover.y = nil end
+    notify(v and "pula e fica no ar" or "hover desligado")
+end)
+slider(pFly, "velocidade no ar", 8, 120, 20, function(v) S.HoverSpeed = v end)
+button(pFly, "subir", function()
+    Hover.y = (Hover.y or (getRoot() and getRoot().Position.Y) or 0) + 8
+end)
+button(pFly, "descer", function()
+    Hover.y = (Hover.y or (getRoot() and getRoot().Position.Y) or 0) - 8
+end)
+hint(pFly, "liga, aperta espaco pra subir e anda com o analogico.\nvoce fica flutuando na altura e anda no ar como no chao.")
 
 -- ---------------- CAR --------------------------------------
 section(pCar, "speed")
@@ -3091,6 +3180,8 @@ local function saveConfig()
         string.format("Accent = %q,", CFG.Accent),
         string.format("Scale = %s,", tostring(CFG.Scale)),
         string.format("Opacity = %s,", tostring(CFG.Opacity)),
+        string.format("PadX = %s,", tostring(CFG.PadX or "nil")),
+        string.format("PadY = %s,", tostring(CFG.PadY or "nil")),
         "}",
     }, "\n")
     local ok = pcall(writefile, CFG_PATH, body)
@@ -3298,6 +3389,30 @@ track(RunService.Heartbeat:Connect(function(dt)
         flyVel:Destroy()
         flyVel = nil
         if hum.PlatformStand then hum.PlatformStand = false end
+    end
+
+    -- pulo no ar (hover): anda no ar como se estivesse no chao
+    if S.Hover and not S.Fly then
+        if not Hover.y then Hover.y = root.Position.Y + 10 end
+        if not hoverVel then
+            hoverVel = Instance.new("BodyVelocity")
+            hoverVel.Name = "BrookHover"
+            hoverVel.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+            hoverVel.Velocity = Vector3.zero
+        end
+        hoverVel.Parent = root
+        local md = hum.MoveDirection
+        local speed = S.HoverSpeed or 20
+        local dy = (Hover.y - root.Position.Y) * 10
+        hoverVel.Velocity = Vector3.new(md.X * speed, math.clamp(dy, -60, 60), md.Z * speed)
+        if hum.PlatformStand then hum.PlatformStand = false end
+        if hum:GetState() ~= Enum.HumanoidStateType.Running then
+            pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
+        end
+    elseif hoverVel then
+        hoverVel:Destroy()
+        hoverVel = nil
+        Hover.y = nil
     end
 
     -- anti fling / void
