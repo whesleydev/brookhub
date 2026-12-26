@@ -768,11 +768,10 @@ end)
 button(pTp, "clear waypoints", function() waypoints = {} end)
 
 -- ============================================================
--- TROLL / ACOES
+-- TROLL / ACOES  (tudo que replica)
 -- ============================================================
 local selected = nil
 local trollRows = {}
-local restoreCache = {}
 
 local selLbl = new("TextLabel", {
     Parent = pTroll, Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1,
@@ -835,59 +834,32 @@ end
 
 button(pTroll, "carregar / atualizar lista", buildTrollList)
 
-section(pTroll, "acoes")
-
-local grid = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 320), BackgroundTransparency = 1 })
-new("UIGridLayout", {
-    Parent = grid,
-    CellSize = UDim2.new(0, 128, 0, 30),
-    CellPadding = UDim2.new(0, 4, 0, 4),
-    SortOrder = Enum.SortOrder.LayoutOrder,
-})
-
 local function tgtRoot()
     if not selected or not selected.Parent then return nil end
     local c = selected.Character
     return c, c and c:FindFirstChild("HumanoidRootPart")
 end
 
+section(pTroll, "acoes")
+
+local gridTroll = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 150), BackgroundTransparency = 1 })
+new("UIGridLayout", {
+    Parent = gridTroll,
+    CellSize = UDim2.new(0, 128, 0, 30),
+    CellPadding = UDim2.new(0, 4, 0, 4),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+})
+
 local function actBtn(label, fn)
     local b = new("TextButton", {
-        Parent = grid, BackgroundColor3 = PANEL, Text = label, TextColor3 = TXT,
-        Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0, AutoButtonColor = true,
+        Parent = gridTroll, BackgroundColor3 = PANEL, Text = label, TextColor3 = TXT,
+        Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0,
     })
     new("UICorner", { Parent = b, CornerRadius = UDim.new(0, 6) })
     b.MouseButton1Click:Connect(fn)
     return b
 end
 
-local function cacheRestore(char)
-    if restoreCache[char] then return end
-    local data = {}
-    for _, d in next, char:GetDescendants() do
-        if d:IsA("BasePart") then
-            data[d] = { d.Anchored, d.Transparency, d.CanCollide }
-        end
-    end
-    restoreCache[char] = data
-end
-
-local function doRestore(char)
-    local data = restoreCache[char]
-    if not data then return end
-    for obj, v in next, data do
-        if obj and obj.Parent then
-            pcall(function()
-                obj.Anchored = v[1]
-                obj.Transparency = v[2]
-                obj.CanCollide = v[3]
-            end)
-        end
-    end
-    restoreCache[char] = nil
-end
-
--- real: eu me movimento
 actBtn("tp pra ele", function()
     local _, tr = tgtRoot()
     if tr then tpTo(tr.CFrame * CFrame.new(0, 0, 3)) end
@@ -895,6 +867,7 @@ end)
 
 actBtn("seguir", function()
     S.FollowTarget = selected
+    S.OrbitTarget = nil
 end)
 
 actBtn("orbitar", function()
@@ -907,13 +880,11 @@ actBtn("parar de seguir", function()
     S.OrbitTarget = nil
 end)
 
--- fisica: ram contra ele (o impulso de colisao replica)
 actBtn("fling (ram)", function()
     local _, tr = tgtRoot()
-    local myRoot = getRoot()
+    local myRoot = rootOf(LP)
     if not (tr and myRoot) then return end
     myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.4)
-    myRoot.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
     for _ = 1, 12 do
         myRoot.AssemblyAngularVelocity = Vector3.new(3e4, 3e4, 3e4)
         RunService.Heartbeat:Wait()
@@ -923,70 +894,205 @@ end)
 
 actBtn("jogar pro alto", function()
     local _, tr = tgtRoot()
-    local myRoot = getRoot()
+    local myRoot = rootOf(LP)
     if not (tr and myRoot) then return end
-    myRoot.CFrame = tr.CFrame * CFrame.new(0, -3, 0)
+    myRoot.CFrame = tr.CFrame * CFrame.new(0, -3.2, 0)
     myRoot.AssemblyAngularVelocity = Vector3.new(2e4, 2e4, 2e4)
     RunService.Heartbeat:Wait()
     myRoot.AssemblyAngularVelocity = Vector3.zero
 end)
 
--- local: so a sua tela ve
-actBtn("congelar", function()
-    local c, tr = tgtRoot()
-    if not (c and tr) then return end
-    cacheRestore(c)
-    for _, d in next, c:GetDescendants() do
-        if d:IsA("BasePart") then d.Anchored = true end
-    end
-end)
-
-actBtn("descongelar", function()
-    local c = tgtRoot()
-    if c then doRestore(c) end
-end)
-
-actBtn("ragdoll", function()
-    local c = tgtRoot()
-    if not c then return end
-    local hum = c:FindFirstChildOfClass("Humanoid")
-    if hum then
-        pcall(function() hum:ChangeState(Enum.HumanoidStateType.Physics) end)
-        hum.PlatformStand = true
-    end
-end)
-
-actBtn("invisivel", function()
-    local c = tgtRoot()
-    if not c then return end
-    cacheRestore(c)
-    for _, d in next, c:GetDescendants() do
-        if d:IsA("BasePart") then
-            d.Transparency = 1
-            d.LocalTransparencyModifier = 1
+actBtn("fling aura", function()
+    local myRoot = rootOf(LP)
+    if not myRoot then return end
+    local targets = {}
+    for _, plr in next, Players:GetPlayers() do
+        if plr ~= LP then
+            local tr = rootOf(plr)
+            if tr and (tr.Position - myRoot.Position).Magnitude <= S.AuraRadius then
+                table.insert(targets, tr)
+            end
         end
     end
-end)
-
-actBtn("giro louco", function()
-    local _, tr = tgtRoot()
-    if not tr then return end
-    for _ = 1, 60 do
-        tr.CFrame = tr.CFrame * CFrame.Angles(0, math.rad(40), 0)
-        RunService.Heartbeat:Wait()
+    for _, tr in next, targets do
+        myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.2)
+        for _ = 1, 6 do
+            myRoot.AssemblyAngularVelocity = Vector3.new(3e4, 3e4, 3e4)
+            RunService.Heartbeat:Wait()
+        end
+        myRoot.AssemblyAngularVelocity = Vector3.zero
     end
 end)
 
-actBtn("reset total", function()
-    local c = tgtRoot()
-    if c then doRestore(c) end
-    S.FollowTarget = nil
-    S.OrbitTarget = nil
+actBtn("copiar aparencia", function()
+    local myHum = getHum()
+    local tHum = selected and selected.Character and selected.Character:FindFirstChildOfClass("Humanoid")
+    if not (myHum and tHum) then return end
+    local ok, desc = pcall(function() return tHum:GetAppliedDescription() end)
+    if ok and desc then pcall(function() myHum:ApplyDescription(desc) end) end
 end)
 
--- ============================================================
--- GHOST / APARENCIA / AURA
--- ============================================================
+section(pTroll, "carregar player")
+
+local gridCarry = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1 })
+new("UIGridLayout", {
+    Parent = gridCarry,
+    CellSize = UDim2.new(0, 128, 0, 30),
+    CellPadding = UDim2.new(0, 4, 0, 4),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+})
+
+local function carryBtn(label, fn)
+    local b = new("TextButton", {
+        Parent = gridCarry, BackgroundColor3 = PANEL, Text = label, TextColor3 = TXT,
+        Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0,
+    })
+    new("UICorner", { Parent = b, CornerRadius = UDim.new(0, 6) })
+    b.MouseButton1Click:Connect(fn)
+    return b
+end
+
+local CARRY_WORDS  = { "carry", "pick", "grab", "hold", "lift", "pickup" }
+local RELEASE_WORDS = { "drop", "release", "putdown", "letgo", "throw" }
+
+local function nameHas(name, words)
+    local n = name:lower()
+    for _, w in next, words do
+        if n:find(w, 1, true) then return true end
+    end
+    return false
+end
+
+local carryTarget = nil
+local carryAcc = 0
+
+local function firePrompt(p)
+    if not p then return false end
+    pcall(function() p:InputHoldBegin() end)
+    task.wait(0.12)
+    pcall(function() p:InputHoldEnd() end)
+    return true
+end
+
+local function findPrompt(char, words)
+    if not char then return nil end
+    for _, d in next, char:GetDescendants() do
+        if d:IsA("ProximityPrompt") and nameHas(d.Name, words) then
+            return d
+        end
+    end
+    return nil
+end
+
+local remoteCache = nil
+local function carryRemotes()
+    if remoteCache then return remoteCache end
+    remoteCache = {}
+    for _, d in next, game:GetDescendants() do
+        if (d:IsA("RemoteEvent") or d:IsA("RemoteFunction"))
+            and (nameHas(d.Name, CARRY_WORDS) or nameHas(d.Name, RELEASE_WORDS)) then
+            table.insert(remoteCache, d)
+        end
+    end
+    return remoteCache
+end
+
+local function isCarrying(plr)
+    local myChar = getChar()
+    local tChar = plr and plr.Character
+    if not (myChar and tChar) then return false end
+    for _, d in next, myChar:GetDescendants() do
+        if d:IsA("Weld") or d:IsA("WeldConstraint") or d:IsA("Motor6D") then
+            local a, b = d.Part0, d.Part1
+            if a and b then
+                if a:FindFirstAncestorOfClass("Model") == tChar
+                or b:FindFirstAncestorOfClass("Model") == tChar then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+local function attemptCarry(plr)
+    local myRoot = rootOf(LP)
+    local tr = rootOf(plr)
+    if not (myRoot and tr) then return end
+
+    if (myRoot.Position - tr.Position).Magnitude > 6 then
+        myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.8)
+        RunService.Heartbeat:Wait()
+    end
+
+    local p = findPrompt(plr.Character, CARRY_WORDS)
+    if p then
+        firePrompt(p)
+        return
+    end
+
+    for _, r in next, carryRemotes() do
+        pcall(function()
+            if r:IsA("RemoteEvent") then
+                r:FireServer(plr)
+                r:FireServer(plr.Character)
+                r:FireServer(plr.Character and plr.Character.HumanoidRootPart)
+            else
+                r:InvokeServer(plr)
+            end
+        end)
+    end
+end
+
+local function releaseCarry()
+    local target = carryTarget
+    carryTarget = nil
+
+    local p = findPrompt(getChar(), RELEASE_WORDS)
+    if p then firePrompt(p) end
+
+    for _, r in next, carryRemotes() do
+        pcall(function()
+            if r:IsA("RemoteEvent") then
+                r:FireServer(target)
+                r:FireServer()
+            else
+                r:InvokeServer(target)
+            end
+        end)
+    end
+end
+
+carryBtn("CARREGAR", function()
+    if not selected then return end
+    carryTarget = selected
+    attemptCarry(selected)
+end)
+
+carryBtn("SOLTAR", function()
+    releaseCarry()
+end)
+
+section(pTroll, "self")
+
+local gridSelf = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 146), BackgroundTransparency = 1 })
+new("UIGridLayout", {
+    Parent = gridSelf,
+    CellSize = UDim2.new(0, 128, 0, 30),
+    CellPadding = UDim2.new(0, 4, 0, 4),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+})
+
+local function selfBtn(label, fn)
+    local b = new("TextButton", {
+        Parent = gridSelf, BackgroundColor3 = PANEL, Text = label, TextColor3 = TXT,
+        Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0,
+    })
+    new("UICorner", { Parent = b, CornerRadius = UDim.new(0, 6) })
+    b.MouseButton1Click:Connect(fn)
+    return b
+end
+
 local ghostCache = {}
 
 local function applyGhost()
@@ -1025,70 +1131,6 @@ local function clearGhost()
     end
 end
 
-local function copyAppearance(plr)
-    local myHum = getHum()
-    local tHum = plr and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-    if not (myHum and tHum) then return end
-    local ok, desc = pcall(function() return tHum:GetAppliedDescription() end)
-    if ok and desc then
-        pcall(function() myHum:ApplyDescription(desc) end)
-    end
-end
-
-local function spectate(plr)
-    local cam = workspace.CurrentCamera
-    local tHum = plr and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-    if tHum then
-        cam.CameraSubject = tHum
-        cam.CameraType = Enum.CameraType.Custom
-    else
-        local myHum = getHum()
-        if myHum then cam.CameraSubject = myHum end
-    end
-end
-
-local cageFolder
-local function spawnCage(plr)
-    local tr = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-    if not tr then return end
-    if cageFolder then cageFolder:Destroy() end
-    cageFolder = Instance.new("Folder")
-    cageFolder.Name = "BrookCage"
-    cageFolder.Parent = workspace
-
-    local size = 8
-    local walls = {
-        { CFrame.new(0, 0, -size/2) * CFrame.Angles(0, 0, 0), Vector3.new(size, 12, 0.5) },
-        { CFrame.new(0, 0, size/2), Vector3.new(size, 12, 0.5) },
-        { CFrame.new(-size/2, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(size, 12, 0.5) },
-        { CFrame.new(size/2, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(size, 12, 0.5) },
-        { CFrame.new(0, 6, 0), Vector3.new(size, 0.5, size) },
-    }
-    for _, w in next, walls do
-        local part = Instance.new("Part")
-        part.Size = w[2]
-        part.CFrame = tr.CFrame * w[1]
-        part.Anchored = true
-        part.CanCollide = false
-        part.Transparency = 0.55
-        part.Color = ACCENT
-        part.Material = Enum.Material.ForceField
-        part.Parent = cageFolder
-    end
-end
-
-section(pTroll, "self / aura")
-
-local function selfBtn(label, fn)
-    local b = new("TextButton", {
-        Parent = grid, BackgroundColor3 = PANEL, Text = label, TextColor3 = TXT,
-        Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0,
-    })
-    new("UICorner", { Parent = b, CornerRadius = UDim.new(0, 6) })
-    b.MouseButton1Click:Connect(fn)
-    return b
-end
-
 selfBtn("ghost ON", function()
     local hum = getHum()
     if hum then S._nd, S._hd = hum.NameDisplayDistance, hum.HealthDisplayDistance end
@@ -1101,54 +1143,93 @@ selfBtn("ghost OFF", function()
     clearGhost()
 end)
 
-selfBtn("copiar aparencia", function()
-    copyAppearance(selected)
-end)
-
 selfBtn("spectate", function()
-    spectate(selected)
+    local cam = workspace.CurrentCamera
+    local tHum = selected and selected.Character and selected.Character:FindFirstChildOfClass("Humanoid")
+    if tHum then
+        cam.CameraSubject = tHum
+        cam.CameraType = Enum.CameraType.Custom
+    end
 end)
 
 selfBtn("camera voltar", function()
-    local cam = workspace.CurrentCamera
     local myHum = getHum()
-    if myHum then cam.CameraSubject = myHum end
-end)
-
-selfBtn("cage (grade)", function()
-    spawnCage(selected)
-end)
-
-selfBtn("apagar cage", function()
-    if cageFolder then cageFolder:Destroy() cageFolder = nil end
-end)
-
-selfBtn("fling aura", function()
-    local myRoot = getRoot()
-    if not myRoot then return end
-    local targets = {}
-    for _, plr in next, Players:GetPlayers() do
-        if plr ~= LP then
-            local tr = rootOf(plr)
-            if tr and (tr.Position - myRoot.Position).Magnitude <= S.AuraRadius then
-                table.insert(targets, tr)
-            end
-        end
-    end
-    for _, tr in next, targets do
-        myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.2)
-        for _ = 1, 6 do
-            myRoot.AssemblyAngularVelocity = Vector3.new(3e4, 3e4, 3e4)
-            RunService.Heartbeat:Wait()
-        end
-        myRoot.AssemblyAngularVelocity = Vector3.zero
-    end
+    if myHum then workspace.CurrentCamera.CameraSubject = myHum end
 end)
 
 section(pTroll, "ajuste")
 slider(pTroll, "aura alcance", 5, 100, 25, function(v) S.AuraRadius = v end)
 
-hint(pTroll, "REAL (replica): ghost, copiar aparencia, fling, tp, seguir, espectar.\nLOCAL (so na sua tela): congelar, ragdoll, cage, giro, invisivel simples.\nghost some de voce tambem.")
+section(pTroll, "sniffer de remote")
+hint(pTroll, "liga o sniffer, faz a acao manualmente no jogo\n(ex: pegar alguem no colo) e o nome do remote\naparece aqui embaixo.")
+
+local logLbl = new("TextLabel", {
+    Parent = pTroll, Size = UDim2.new(1, 0, 0, 130), BackgroundColor3 = PANEL,
+    BorderSizePixel = 0, Text = "(vazio)", TextColor3 = MUTED,
+    TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+    Font = Enum.Font.Code, TextSize = 9, TextWrapped = true,
+})
+new("UICorner", { Parent = logLbl, CornerRadius = UDim.new(0, 6) })
+new("UIPadding", { Parent = logLbl, PaddingLeft = UDim.new(0, 6), PaddingTop = UDim.new(0, 4) })
+
+local remoteLog = {}
+local snifferOn = false
+
+selfBtn("sniffer ON", function()
+    snifferOn = true
+end)
+selfBtn("sniffer OFF", function()
+    snifferOn = false
+end)
+selfBtn("limpar log", function()
+    remoteLog = {}
+    logLbl.Text = "(vazio)"
+end)
+selfBtn("reset cache remotes", function()
+    remoteCache = nil
+end)
+
+local function renderLog()
+    if #remoteLog == 0 then
+        logLbl.Text = "(vazio)"
+        return
+    end
+    local out = {}
+    for i = 1, math.min(#remoteLog, 12) do
+        out[i] = remoteLog[i]
+    end
+    logLbl.Text = table.concat(out, "\n")
+end
+
+local snifferReady = false
+do
+    pcall(function()
+        local hookMM = hookmetamethod
+        local getNamecall = getnamecallmethod
+        if typeof(hookMM) ~= "function" or typeof(getNamecall) ~= "function" then return end
+
+        local old
+        old = hookMM(game, "__namecall", function(self, ...)
+            local method = getNamecall()
+            if snifferOn and (method == "FireServer" or method == "InvokeServer") then
+                local args = { ... }
+                local shown = {}
+                for i = 1, math.min(#args, 2) do
+                    shown[i] = tostring(args[i])
+                end
+                table.insert(remoteLog, 1,
+                    self.Name .. " [" .. method .. "] " .. table.concat(shown, ", "))
+                if #remoteLog > 30 then table.remove(remoteLog) end
+            end
+            return old(self, ...)
+        end)
+        snifferReady = true
+    end)
+end
+
+hint(pTroll, snifferReady
+    and "sniffer ativo: hook em __namecall instalado."
+    or "sniffer indisponivel nesse executor (sem hookmetamethod).")
 
 -- ============================================================
 -- INPUT
@@ -1204,6 +1285,15 @@ track(RunService.Heartbeat:Connect(function(dt)
 
     if S.Noclip then applyNoclip() end
     if S.Ghost then applyGhost() end
+
+    -- carry: re-grab se escapou
+    if carryTarget then
+        carryAcc = carryAcc + dt
+        if carryAcc >= 0.5 then
+            carryAcc = 0
+            if not isCarrying(carryTarget) then attemptCarry(carryTarget) end
+        end
+    end
 
     -- fly
     if S.Fly then
@@ -1387,7 +1477,7 @@ genv().BrookHub = {
         destroyESP()
         setInvisible(false)
         pcall(clearGhost)
-        if cageFolder then pcall(function() cageFolder:Destroy() end) end
+        pcall(releaseCarry)
         if Win then pcall(function() Win:Destroy() end) end
         local hum = getHum()
         if hum then
@@ -1404,4 +1494,5 @@ genv().BrookHub = {
     end,
     State = S,
     Waypoints = waypoints,
+    Release = releaseCarry,
 }
