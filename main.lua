@@ -50,6 +50,15 @@ local S = {
     OrbitTarget  = nil,
 }
 
+local CFG = {
+    Lang      = "pt",
+    Accent    = "roxo",
+    Scale     = 1,
+    Opacity   = 1,
+    AutoOutfit = false,
+    Outfit    = "",
+}
+
 local connections = {}
 local function track(c) connections[#connections + 1] = c return c end
 
@@ -73,7 +82,7 @@ end
 -- ============================================================
 -- UI
 -- ============================================================
-local TAB_NAMES = { "player", "fly", "car", "esp", "tp", "troll", "extra", "avatar", "dash" }
+local TAB_NAMES = { "player", "fly", "car", "esp", "tp", "troll", "extra", "avatar", "dash", "config" }
 local TABS = {}
 local Rayfield, RFWindow, MODE = nil, nil, "custom"
 
@@ -159,6 +168,7 @@ task.delay(9, function()
 end)
 
 local new, showMenu, notify, textbox, corner
+local Win, Main, tabButtons, pages, activeTab
 local makeTab, section, toggle, slider, button, hint
 local ACCENT, ACCENT2, BG, PANEL, PANEL2, TXT, MUTED
 
@@ -172,7 +182,7 @@ function new(class, props)
     return o
 end
 
-local Win = new("ScreenGui", {
+Win = new("ScreenGui", {
     Name = "BrookHub",
     ResetOnSpawn = false,
     IgnoreGuiInset = true,
@@ -189,7 +199,7 @@ local PANEL  = Color3.fromRGB(28, 28, 38)
 local TXT    = Color3.fromRGB(235, 235, 245)
 local MUTED  = Color3.fromRGB(150, 150, 170)
 
-local Main = new("Frame", {
+Main = new("Frame", {
     Parent = Win,
     Size = UDim2.new(0, 300, 0, 420),
     Position = UDim2.new(0, 15, 0, 50),
@@ -2345,7 +2355,9 @@ print("[brook] tab extra -> " .. tostring(pExtra ~= nil))
 local pAvatar = makeTab("avatar")
 print("[brook] tab avatar -> " .. tostring(pAvatar ~= nil))
 local pDash   = makeTab("dash")
+local pConfig = makeTab("config")
 print("[brook] tab dash -> " .. tostring(pDash ~= nil))
+print("[brook] tab config -> " .. tostring(pConfig ~= nil))
 
 -- ---------------- PLAYER -----------------------------------
 section(pPlayer, "movement")
@@ -2935,6 +2947,7 @@ section(pAvatar, "salvar outfit")
 textbox(pAvatar, "nome do outfit", function(t) avName = t end)
 button(pAvatar, "SALVAR OUTFIT ATUAL", function()
     local ok, msg = Avatar.Save(avName)
+    if ok then CFG.Outfit = avName end
     notify(ok and (msg or "salvo") or ("erro: " .. tostring(msg)))
 end)
 
@@ -3280,6 +3293,198 @@ end)
 
 genv().BrookHubReady = true
 
+-- ---------------- CONFIG ----------------------------------
+local ACCENTS = {
+    roxo    = Color3.fromRGB(140, 100, 255),
+    azul    = Color3.fromRGB(70, 160, 255),
+    verde   = Color3.fromRGB(60, 215, 140),
+    laranja = Color3.fromRGB(255, 150, 60),
+    rosa    = Color3.fromRGB(255, 90, 170),
+    vermelho= Color3.fromRGB(255, 80, 90),
+}
+
+local CFG_PATH = "BrookHub/config.lua"
+
+local function cfgFiles()
+    return type(writefile) == "function"
+        and type(readfile) == "function"
+        and type(isfile) == "function"
+end
+
+local function uiRoot()
+    if MODE == "rayfield" then
+        local places = { CoreGui, LP:FindFirstChild("PlayerGui") }
+        for _, g in next, places do
+            if g then
+                local r = g:FindFirstChild("Rayfield")
+                if r then return r end
+            end
+        end
+        return nil
+    end
+    return Win
+end
+
+local function applyScale()
+    local root = uiRoot()
+    if not root then return end
+    local sc = root:FindFirstChild("BrookScale")
+    if not sc then
+        sc = Instance.new("UIScale")
+        sc.Name = "BrookScale"
+        sc.Parent = root
+    end
+    sc.Scale = CFG.Scale
+end
+
+local function applyAccent()
+    ACCENT = ACCENTS[CFG.Accent] or ACCENTS.roxo
+    if MODE ~= "custom" then return end
+    pcall(function()
+        local st = Main:FindFirstChildOfClass("UIStroke")
+        if st then
+            local g = st:FindFirstChildOfClass("UIGradient")
+            if g then g.Color = ColorSequence.new(ACCENT, ACCENT2) end
+        end
+        for name, b in next, tabButtons do
+            if b.TextColor3 == TXT then
+                b.BackgroundColor3 = ACCENT
+            end
+        end
+    end)
+end
+
+local function applyOpacity()
+    if MODE ~= "custom" then return end
+    pcall(function()
+        Main.BackgroundTransparency = 1 - CFG.Opacity
+    end)
+end
+
+local function saveConfig()
+    if not cfgFiles() then return false, "executor sem writefile" end
+    if type(makefolder) == "function" and type(isfolder) == "function" then
+        if not isfolder("BrookHub") then pcall(makefolder, "BrookHub") end
+    end
+    local body = table.concat({
+        "return {",
+        string.format("Lang = %q,", CFG.Lang),
+        string.format("Accent = %q,", CFG.Accent),
+        string.format("Scale = %s,", tostring(CFG.Scale)),
+        string.format("Opacity = %s,", tostring(CFG.Opacity)),
+        string.format("AutoOutfit = %s,", tostring(CFG.AutoOutfit)),
+        string.format("Outfit = %q,", tostring(CFG.Outfit)),
+        "}",
+    }, "\n")
+    local ok = pcall(writefile, CFG_PATH, body)
+    return ok, ok and "config salva" or "falha ao salvar"
+end
+
+local function loadConfig()
+    if not (cfgFiles() and isfile(CFG_PATH)) then return false end
+    local ok, data = pcall(function()
+        return loadstring(readfile(CFG_PATH))()
+    end)
+    if not ok or type(data) ~= "table" then return false end
+    for k, v in next, data do
+        if CFG[k] ~= nil then CFG[k] = v end
+    end
+    return true
+end
+
+-- config salva é carregada antes das paginas usarem
+pcall(loadConfig)
+
+section(pConfig, "idioma")
+button(pConfig, "portugues", function()
+    CFG.Lang = "pt"
+    notify("idioma: portugues")
+end)
+button(pConfig, "english", function()
+    CFG.Lang = "en"
+    notify("language: english")
+end)
+hint(pConfig, "troca os textos das mensagens e das novas abas.\npara aplicar em tudo, executa o script de novo.")
+
+section(pConfig, "aparencia")
+
+if MODE == "custom" then
+    button(pConfig, "roxo", function() CFG.Accent = "roxo" applyAccent() notify("tema roxo") end)
+    button(pConfig, "azul", function() CFG.Accent = "azul" applyAccent() notify("tema azul") end)
+    button(pConfig, "verde", function() CFG.Accent = "verde" applyAccent() notify("tema verde") end)
+    button(pConfig, "laranja", function() CFG.Accent = "laranja" applyAccent() notify("tema laranja") end)
+    button(pConfig, "rosa", function() CFG.Accent = "rosa" applyAccent() notify("tema rosa") end)
+    button(pConfig, "vermelho", function() CFG.Accent = "vermelho" applyAccent() notify("tema vermelho") end)
+else
+    hint(pConfig, "tema da lib: toca na engrenagem no topo da janela.\nopções: Default, Ocean, AmberGlow, Light, Amethyst, Green, Bloom, DarkBlue, Serenity")
+end
+
+slider(pConfig, "escala do menu", 0.7, 1.6, CFG.Scale, function(v)
+    CFG.Scale = v
+    applyScale()
+end)
+
+if MODE == "custom" then
+    slider(pConfig, "opacidade do menu", 0.4, 1, CFG.Opacity, function(v)
+        CFG.Opacity = v
+        applyOpacity()
+    end)
+end
+
+section(pConfig, "comportamento")
+toggle(pConfig, "aplicar outfit ao nascer", CFG.AutoOutfit, function(v)
+    CFG.AutoOutfit = v
+    notify(v and "outfit automatico ligado" or "outfit automatico desligado")
+end)
+hint(pConfig, "brookhaven tem o proprio sistema de roupa no servidor.\npor isso sua skin volta ao entrar de novo — o script aplica de novo a cada spawn se isso estiver ligado.")
+
+section(pConfig, "arquivo")
+button(pConfig, "salvar config", function()
+    local ok, msg = saveConfig()
+    notify(ok and "config salva" or ("erro: " .. tostring(msg)))
+end)
+button(pConfig, "carregar config", function()
+    if loadConfig() then
+        applyScale()
+        applyAccent()
+        applyOpacity()
+        notify("config carregada")
+    else
+        notify("nenhuma config salva")
+    end
+end)
+button(pConfig, "resetar config", function()
+    CFG.Lang, CFG.Accent = "pt", "roxo"
+    CFG.Scale, CFG.Opacity = 1, 1
+    CFG.AutoOutfit, CFG.Outfit = false, ""
+    applyScale()
+    applyAccent()
+    applyOpacity()
+    notify("config resetada")
+end)
+
+section(pConfig, "sobre")
+hint(pConfig, ("brook hub  v18\nui: %s\ndrawing: %s\nwritefile: %s"):format(
+    MODE,
+    tostring(hasDrawing),
+    tostring(cfgFiles())
+))
+
+applyScale()
+applyAccent()
+applyOpacity()
+
+track(LP.CharacterAdded:Connect(function()
+    if not CFG.AutoOutfit or CFG.Outfit == "" then return end
+    task.wait(2.5)
+    pcall(function() Avatar.Load(CFG.Outfit) end)
+end))
+
+track(LP.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    applyScale()
+end))
+
 -- ============================================================
 -- INPUT
 -- ============================================================
@@ -3305,6 +3510,7 @@ local orbitAngle = 0
 local wasInCar = false
 local objAcc = 0
 local emoteAcc = 0
+local spinAngle = 0
 
 local function clearCarAll()
     for _, d in next, workspace:GetDescendants() do
@@ -3419,7 +3625,11 @@ track(RunService.Heartbeat:Connect(function(dt)
 
     -- spin
     if Spin.Enabled then
-        root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(Spin.Speed * 60 * dt), 0)
+        if hum.AutoRotate then hum.AutoRotate = false end
+        spinAngle = spinAngle + math.rad(Spin.Speed * 60 * dt)
+        root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, spinAngle, 0)
+    elseif not hum.AutoRotate then
+        hum.AutoRotate = true
     end
 
     -- god mode / stamina
