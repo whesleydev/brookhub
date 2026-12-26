@@ -3006,6 +3006,88 @@ button(pTroll, "ESCOLHER CARRO", function()
     end)
 end)
 
+section(pTroll, "liberar — spawnar carro")
+
+local function vehicleModels()
+    local seen, out = {}, {}
+    for _, d in next, workspace:GetDescendants() do
+        if d:IsA("VehicleSeat") then
+            local model = d:FindFirstAncestorOfClass("Model")
+            if model and not seen[model.Name] then
+                seen[model.Name] = true
+                out[#out + 1] = model
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.Name < b.Name end)
+    return out
+end
+
+local function spawnVehicle(template)
+    local root = getRoot()
+    if not root then return nil end
+
+    local clone = template:Clone()
+    for _, d in next, clone:GetDescendants() do
+        if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("ModuleScript") then
+            d:Destroy()
+        end
+    end
+    for _, d in next, clone:GetDescendants() do
+        if d:IsA("BasePart") then
+            d.Anchored = false
+            d.CanCollide = true
+            pcall(function() d:SetNetworkOwner(nil) end)
+        end
+    end
+
+    clone:PivotTo(root.CFrame * CFrame.new(0, 2, -12))
+    clone.Parent = workspace
+
+    for _, d in next, clone:GetDescendants() do
+        if d:IsA("VehicleSeat") then
+            task.wait(0.15)
+            tpTo(d.CFrame * CFrame.new(0, 3, 0))
+            break
+        end
+    end
+    return clone
+end
+
+button(pTroll, "SPAWNAR CARRO (modelo mais proximo)", function()
+    local root = getRoot()
+    if not root then return end
+    local list = vehicleModels()
+    if #list == 0 then return notify("nenhum modelo de carro na cena") end
+    local best, bd = nil, math.huge
+    for _, m in next, list do
+        local ok, piv = pcall(function() return m:GetPivot().Position end)
+        if ok and piv then
+            local d = (piv - root.Position).Magnitude
+            if d < bd then bd, best = d, m end
+        end
+    end
+    if not best then return end
+    local c = spawnVehicle(best)
+    notify(c and ("spawnado: " .. best.Name) or "falhou")
+end)
+
+button(pTroll, "ESCOLHER CARRO PRA SPAWNAR", function()
+    local list = vehicleModels()
+    if #list == 0 then return notify("nenhum modelo de carro na cena") end
+    local names = {}
+    for i, m in next, list do names[i] = m.Name .. "  #" .. i end
+    pickModal("spawnar carro", names, function(pick)
+        local i = tonumber(pick:match("#(%d+)$"))
+        local m = i and list[i]
+        if not m then return end
+        local c = spawnVehicle(m)
+        notify(c and ("spawnado: " .. m.Name) or "falhou")
+    end)
+end)
+
+hint(pTroll, "o carro spawnado e seu (criado no cliente), entao os outros nao veem.\nvoce senta nele automaticamente. usa o fly/noclip de carro pra mover.")
+
 hint(pTroll, "vip e compras de carro/casa sao do servidor (gamepass e saldo real).\nessas funcoes te levam pra dentro e abrem as portas de verdade, sem comprar.")
 
 section(pTroll, "troll — ajuste")
