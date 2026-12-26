@@ -516,48 +516,421 @@ local function setInvisible(on)
 end
 
 -- ============================================================
--- ESP
+-- ESP  (Drawing API)
 -- ============================================================
-local function destroyESP()
-    for _, plr in next, Players:GetPlayers() do
-        local c = plr.Character
-        if c then
-            for _, n in next, { "BrookESP", "BrookHL" } do
-                local o = c:FindFirstChild(n, true)
-                if o then o:Destroy() end
-            end
-        end
+local hasDrawing = false
+do
+    local ok = pcall(function()
+        local probe = Drawing.new("Line")
+        probe:Remove()
+    end)
+    hasDrawing = ok
+end
+
+local ESP = {
+    Enabled  = false,
+    Nick     = true,
+    Dist     = true,
+    Health   = false,
+    Box2D    = true,
+    Box3D    = false,
+    Corners  = false,
+    Skeleton = true,
+    Tracer   = false,
+    Chams    = false,
+    Flame    = false,
+    MaxDist  = 600,
+}
+
+local CH = {
+    box    = { 120, 90, 255 },
+    nick   = { 255, 255, 255 },
+    dist   = { 190, 190, 205 },
+    skel   = { 0, 255, 170 },
+    tracer = { 255, 70, 70 },
+    hp     = { 0, 255, 90 },
+    flame  = { 255, 120, 0 },
+}
+
+local function col(key)
+    local c = CH[key]
+    return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+local espEntries = {}
+local espVersion = 0
+local function bumpESP() espVersion = espVersion + 1 end
+
+local SKEL_R15 = {
+    { "Head", "UpperTorso" },
+    { "UpperTorso", "LowerTorso" },
+    { "UpperTorso", "LeftUpperArm" },
+    { "LeftUpperArm", "LeftLowerArm" },
+    { "LeftLowerArm", "LeftHand" },
+    { "UpperTorso", "RightUpperArm" },
+    { "RightUpperArm", "RightLowerArm" },
+    { "RightLowerArm", "RightHand" },
+    { "LowerTorso", "LeftUpperLeg" },
+    { "LeftUpperLeg", "LeftLowerLeg" },
+    { "LeftLowerLeg", "LeftFoot" },
+    { "LowerTorso", "RightUpperLeg" },
+    { "RightUpperLeg", "RightLowerLeg" },
+    { "RightLowerLeg", "RightFoot" },
+}
+local SKEL_R6 = {
+    { "Head", "Torso" },
+    { "Torso", "Left Arm" },
+    { "Torso", "Right Arm" },
+    { "Torso", "Left Leg" },
+    { "Torso", "Right Leg" },
+}
+
+local function mkLine()
+    local l = Drawing.new("Line")
+    l.Thickness = 1
+    l.Transparency = 1
+    l.Visible = false
+    return l
+end
+
+local function mkText(size)
+    local t = Drawing.new("Text")
+    t.Size = size
+    t.Center = true
+    t.Outline = true
+    t.Visible = false
+    return t
+end
+
+local function buildVisuals()
+    local v = { all = {} }
+    if not hasDrawing then return v end
+
+    local function add(o)
+        v.all[#v.all + 1] = o
+        return o
+    end
+
+    if ESP.Box3D then
+        v.box = {}
+        for i = 1, 12 do v.box[i] = add(mkLine()) end
+    elseif ESP.Box2D or ESP.Corners then
+        v.box = {}
+        for i = 1, 4 do v.box[i] = add(mkLine()) end
+    end
+
+    if ESP.Corners then
+        v.corner = {}
+        for i = 1, 8 do v.corner[i] = add(mkLine()) end
+    end
+
+    if ESP.Skeleton then
+        v.skel = {}
+        for i = 1, #SKEL_R15 do v.skel[i] = add(mkLine()) end
+    end
+
+    if ESP.Tracer then
+        v.tracer = add(mkLine())
+    end
+
+    if ESP.Health then
+        v.hpBg = add(mkLine())
+        v.hp = add(mkLine())
+    end
+
+    if ESP.Nick then v.nick = add(mkText(14)) end
+    if ESP.Dist then v.dist = add(mkText(12)) end
+
+    return v
+end
+
+local function hideVisuals(v)
+    for _, o in next, v.all do
+        if o.Visible then o.Visible = false end
     end
 end
 
-local function applyESP()
+local function dropVisuals(v)
+    for _, o in next, v.all do
+        pcall(function() o:Remove() end)
+    end
+    v.all = {}
+end
+
+local function dropEntry(e)
+    if e.vis then dropVisuals(e.vis) end
+    if e.hl then pcall(function() e.hl:Destroy() end) end
+    if e.fire then pcall(function() e.fire:Destroy() end) end
+end
+
+local function destroyESP()
+    for plr, e in next, espEntries do
+        dropEntry(e)
+        espEntries[plr] = nil
+    end
+    espEntries = {}
+end
+
+local function project(cam, p)
+    local sp, onScreen = cam:WorldToViewportPoint(p)
+    if sp.Z <= 0 then return nil end
+    return Vector2.new(sp.X, sp.Y)
+end
+
+local function setLine(l, a, b, color, thickness)
+    if not a or not b then
+        if l.Visible then l.Visible = false end
+        return
+    end
+    l.From = a
+    l.To = b
+    l.Color = color
+    if thickness then l.Thickness = thickness end
+    l.Visible = true
+end
+
+local function charBox(char, hum)
+    local ok, cf, size = pcall(function()
+        return char:GetBoundingBox()
+    end)
+    if ok and cf and size then
+        if size.Y > 14 then
+            size = Vector3.new(math.min(size.X, 6), 14, math.min(size.Z, 6))
+            cf = CFrame.new(cf.Position)
+        end
+        return cf, size
+    end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+    return CFrame.new(hrp.Position), Vector3.new(4, 6, 4)
+end
+
+local function drawOne(plr, e, cam, myPos)
+    local char = plr.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local head = char and char:FindFirstChild("Head")
+    local v = e.vis
+
+    if not (hum and hrp and head) or hum.Health <= 0 then
+        hideVisuals(v)
+        return
+    end
+
+    local dist = myPos and (hrp.Position - myPos).Magnitude or 0
+    if dist > ESP.MaxDist then
+        hideVisuals(v)
+        return
+    end
+
+    local cf, size = charBox(char, hum)
+    if not cf then hideVisuals(v) return end
+
+    -- 8 corners
+    local hx, hy, hz = size.X / 2, size.Y / 2, size.Z / 2
+    local corners = {}
+    local minX, minY, maxX, maxY
+    for i = 1, 8 do
+        local sx = (i % 2 == 1) and -hx or hx
+        local sy = ((i <= 2) or (i >= 7)) and -hy or hy
+        local sz = ((i % 4 <= 1)) and -hz or hz
+        local p = (cf * CFrame.new(sx, sy, sz)).Position
+        local sp = project(cam, p)
+        corners[i] = sp
+        if sp then
+            minX = math.min(minX or sp.X, sp.X)
+            maxX = math.max(maxX or sp.X, sp.X)
+            minY = math.min(minY or sp.Y, sp.Y)
+            maxY = math.max(maxY or sp.Y, sp.Y)
+        end
+    end
+
+    -- box / corners
+    if v.box then
+        if ESP.Box3D then
+            local edges = {
+                { 1, 2 }, { 2, 4 }, { 4, 3 }, { 3, 1 },
+                { 5, 6 }, { 6, 8 }, { 8, 7 }, { 7, 5 },
+                { 1, 5 }, { 2, 6 }, { 3, 7 }, { 4, 8 },
+            }
+            for i, ed in next, edges do
+                local a, b = corners[ed[1]], corners[ed[2]]
+                setLine(v.box[i], a, b, col("box"), 1)
+            end
+        elseif minX then
+            local tl = Vector2.new(minX, minY)
+            local tr = Vector2.new(maxX, minY)
+            local bl = Vector2.new(minX, maxY)
+            local br = Vector2.new(maxX, maxY)
+            setLine(v.box[1], tl, tr, col("box"), 1)
+            setLine(v.box[2], tr, br, col("box"), 1)
+            setLine(v.box[3], br, bl, col("box"), 1)
+            setLine(v.box[4], bl, tl, col("box"), 1)
+        end
+    end
+
+    if v.corner and minX then
+        local w = maxX - minX
+        local h = maxY - minY
+        local cw = math.max(4, w * 0.22)
+        local chh = math.max(4, h * 0.22)
+        local pts = {
+            Vector2.new(minX, minY), Vector2.new(maxX, minY),
+            Vector2.new(maxX, maxY), Vector2.new(minX, maxY),
+        }
+        local idx = 1
+        for _, p in next, pts do
+            local sx = (p.X == minX) and 1 or -1
+            local sy = (p.Y == minY) and 1 or -1
+            setLine(v.corner[idx], p, Vector2.new(p.X + cw * sx, p.Y), col("box"), 2)
+            idx = idx + 1
+            setLine(v.corner[idx], p, Vector2.new(p.X, p.Y + chh * sy), col("box"), 2)
+            idx = idx + 1
+        end
+    end
+
+    -- skeleton
+    if v.skel then
+        local pairsList = char:FindFirstChild("UpperTorso") and SKEL_R15 or SKEL_R6
+        for i, pr in next, pairsList do
+            local a = char:FindFirstChild(pr[1])
+            local b = char:FindFirstChild(pr[2])
+            if a and b and v.skel[i] then
+                setLine(v.skel[i], project(cam, a.Position), project(cam, b.Position), col("skel"), 1)
+            elseif v.skel[i] and v.skel[i].Visible then
+                v.skel[i].Visible = false
+            end
+        end
+        for i = #pairsList + 1, #v.skel do
+            if v.skel[i].Visible then v.skel[i].Visible = false end
+        end
+    end
+
+    -- health bar
+    if v.hp and minX then
+        local frac = math.clamp(hum.Health / math.max(hum.MaxHealth, 1), 0, 1)
+        local x = minX - 5
+        local top = Vector2.new(x, minY)
+        local bot = Vector2.new(x, maxY)
+        local fill = Vector2.new(x, minY + (maxY - minY) * (1 - frac))
+        setLine(v.hpBg, top, bot, Color3.fromRGB(20, 20, 20), 3)
+        setLine(v.hp, fill, bot, col("hp"), 3)
+    end
+
+    -- tracer from bottom center of screen
+    if v.tracer then
+        local vp = cam.ViewportSize
+        local from = Vector2.new(vp.X / 2, vp.Y)
+        local target = project(cam, head.Position)
+        setLine(v.tracer, from, target, col("tracer"), 1)
+    end
+
+    -- texts
+    if v.nick then
+        local p = project(cam, head.Position + Vector3.new(0, 1.4, 0))
+        if p then
+            v.nick.Text = plr.DisplayName ~= "" and plr.DisplayName or plr.Name
+            v.nick.Position = p
+            v.nick.Color = col("nick")
+            v.nick.Visible = true
+        else
+            v.nick.Visible = false
+        end
+    end
+    if v.dist then
+        local p = project(cam, (cf * CFrame.new(0, -hy - 0.6, 0)).Position)
+        if p then
+            v.dist.Text = "[" .. math.floor(dist) .. "m]"
+            v.dist.Position = p
+            v.dist.Color = col("dist")
+            v.dist.Visible = true
+        else
+            v.dist.Visible = false
+        end
+    end
+
+    -- chams
+    if ESP.Chams then
+        if not e.hl or not e.hl.Parent then
+            local h = Instance.new("Highlight")
+            h.FillColor = col("box")
+            h.FillTransparency = 0.65
+            h.OutlineColor = col("box")
+            h.OutlineTransparency = 0.1
+            h.Adornee = char
+            h.Parent = char
+            e.hl = h
+        end
+        e.hl.Adornee = char
+        e.hl.FillColor = col("box")
+        e.hl.OutlineColor = col("box")
+    elseif e.hl then
+        pcall(function() e.hl:Destroy() end)
+        e.hl = nil
+    end
+
+    -- flame
+    if ESP.Flame then
+        if not e.fire or not e.fire.Parent then
+            local host = char:FindFirstChild("UpperTorso")
+                or char:FindFirstChild("Torso")
+                or char:FindFirstChild("HumanoidRootPart")
+            if host then
+                local f = Instance.new("Fire")
+                f.Size = 8
+                f.Heat = 12
+                f.Color = col("flame")
+                f.SecondaryColor = col("flame")
+                f.Parent = host
+                e.fire = f
+            end
+        end
+        if e.fire then
+            e.fire.Color = col("flame")
+            e.fire.SecondaryColor = col("flame")
+        end
+    elseif e.fire then
+        pcall(function() e.fire:Destroy() end)
+        e.fire = nil
+    end
+end
+
+local function espUpdate()
+    if not ESP.Enabled then
+        destroyESP()
+        return
+    end
+    if not hasDrawing then return end
+
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local myRoot = getRoot()
+    local myPos = myRoot and myRoot.Position
+
+    for plr in next, espEntries do
+        if not plr.Parent or not plr.Character then
+            dropEntry(espEntries[plr])
+            espEntries[plr] = nil
+        end
+    end
+
     for _, plr in next, Players:GetPlayers() do
-        if plr ~= LP and plr.Character then
-            local c = plr.Character
-            local hrp = c:FindFirstChild("HumanoidRootPart")
-            if hrp then
-                if not hrp:FindFirstChild("BrookESP") then
-                    local bb = new("BillboardGui", {
-                        Name = "BrookESP", Parent = hrp,
-                        Size = UDim2.new(0, 170, 0, 32),
-                        StudsOffset = Vector3.new(0, 2.6, 0), AlwaysOnTop = true,
-                    })
-                    new("TextLabel", {
-                        Parent = bb, Size = UDim2.new(1, 0, 1, 0),
-                        BackgroundTransparency = 1, TextColor3 = ACCENT,
-                        Font = Enum.Font.GothamBold, TextSize = 13, TextStrokeTransparency = 0.5,
-                    })
+        if plr ~= LP then
+            local char = plr.Character
+            local e = espEntries[plr]
+            if char then
+                if not e then
+                    e = { vis = buildVisuals(), ver = espVersion }
+                    espEntries[plr] = e
+                elseif e.ver ~= espVersion then
+                    dropVisuals(e.vis)
+                    e.vis = buildVisuals()
+                    e.ver = espVersion
                 end
-                if not c:FindFirstChild("BrookHL") then
-                    pcall(function()
-                        local h = new("Highlight", {
-                            Name = "BrookHL", Parent = c,
-                            FillColor = ACCENT, FillTransparency = 0.75,
-                            OutlineColor = ACCENT, OutlineTransparency = 0,
-                        })
-                        h.Adornee = c
-                    end)
-                end
+                drawOne(plr, e, cam, myPos)
+            elseif e then
+                dropEntry(e)
+                espEntries[plr] = nil
             end
         end
     end
@@ -633,7 +1006,7 @@ end
 local pPlayer = makeTab("player")
 local pFly    = makeTab("fly")
 local pCar    = makeTab("car")
-local pVisual = makeTab("visual")
+local pVisual = makeTab("esp")
 local pTp     = makeTab("tp")
 local pTroll  = makeTab("troll")
 
@@ -695,18 +1068,78 @@ button(pCar, "reset car physics", function()
 end)
 hint(pCar, "precisa estar sentado no carro.")
 
--- VISUAL
-section(pVisual, "esp")
-toggle(pVisual, "player esp", false, function(v)
-    S.ESP = v
+-- ESP PAGE
+section(pVisual, "geral")
+toggle(pVisual, "esp ligado", false, function(v)
+    ESP.Enabled = v
     if not v then destroyESP() end
 end)
-button(pVisual, "refresh esp", function()
-    destroyESP()
-    if S.ESP then applyESP() end
-end)
 
-section(pVisual, "world")
+if not hasDrawing then
+    hint(pVisual, "executor sem Drawing API. box/skeleton/linha nao vao aparecer.\nchams e flame ainda funcionam.")
+end
+
+section(pVisual, "elementos")
+toggle(pVisual, "nick", true, function(v) ESP.Nick = v bumpESP() end)
+toggle(pVisual, "distancia", true, function(v) ESP.Dist = v bumpESP() end)
+toggle(pVisual, "barra de vida", false, function(v) ESP.Health = v bumpESP() end)
+toggle(pVisual, "box 2d", true, function(v) ESP.Box2D = v bumpESP() end)
+toggle(pVisual, "box 3d", false, function(v) ESP.Box3D = v bumpESP() end)
+toggle(pVisual, "bordas L", false, function(v) ESP.Corners = v bumpESP() end)
+toggle(pVisual, "esqueleto", true, function(v) ESP.Skeleton = v bumpESP() end)
+toggle(pVisual, "linha (tracer)", false, function(v) ESP.Tracer = v bumpESP() end)
+toggle(pVisual, "chams (contorno)", false, function(v) ESP.Chams = v bumpESP() end)
+toggle(pVisual, "flame (fogo)", false, function(v) ESP.Flame = v bumpESP() end)
+
+section(pVisual, "alcance")
+slider(pVisual, "distancia maxima", 50, 2000, 600, function(v) ESP.MaxDist = v end)
+
+section(pVisual, "cores")
+
+local function colorPicker(label, key)
+    local row = new("Frame", {
+        Parent = pVisual, Size = UDim2.new(1, 0, 0, 26),
+        BackgroundColor3 = PANEL, BorderSizePixel = 0,
+    })
+    new("UICorner", { Parent = row, CornerRadius = UDim.new(0, 6) })
+    new("TextLabel", {
+        Parent = row, Size = UDim2.new(1, -46, 1, 0), Position = UDim2.new(0, 10, 0, 0),
+        BackgroundTransparency = 1, Text = label, TextColor3 = TXT,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Font = Enum.Font.Gotham, TextSize = 11,
+    })
+    local sw = new("Frame", {
+        Parent = row, Size = UDim2.new(0, 26, 0, 14),
+        Position = UDim2.new(1, -34, 0.5, -7),
+        BackgroundColor3 = col(key), BorderSizePixel = 0,
+    })
+    new("UICorner", { Parent = sw, CornerRadius = UDim.new(0, 3) })
+
+    local function refresh() sw.BackgroundColor3 = col(key) end
+    local function setch(i)
+        return function(v)
+            local n = math.floor(v)
+            if CH[key][i] ~= n then
+                CH[key][i] = n
+                refresh()
+                bumpESP()
+            end
+        end
+    end
+    slider(pVisual, "  R", 0, 255, CH[key][1], setch(1))
+    slider(pVisual, "  G", 0, 255, CH[key][2], setch(2))
+    slider(pVisual, "  B", 0, 255, CH[key][3], setch(3))
+end
+
+colorPicker("cor da box", "box")
+colorPicker("cor do nick", "nick")
+colorPicker("cor da distancia", "dist")
+colorPicker("cor do esqueleto", "skel")
+colorPicker("cor do tracer", "tracer")
+colorPicker("cor da vida", "hp")
+colorPicker("cor do flame", "flame")
+
+section(pVisual, "mundo")
 toggle(pVisual, "fullbright", false, function(v)
     if v then
         S._oldBr, S._oldAm, S._oldOut = Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient
@@ -1251,7 +1684,6 @@ end))
 -- MAIN LOOP
 -- ============================================================
 local spawnFrame = nil
-local espAcc = 0
 local flyVel = nil
 local carVel, carForce = nil, nil
 local lastCarBase = nil
@@ -1265,7 +1697,7 @@ local function onChar(char)
     invisCache = {}
     S.Invisible = false
     hum.Died:Connect(function()
-        if S.ESP then destroyESP() end
+        destroyESP()
         invisCache = {}
     end)
 end
@@ -1361,27 +1793,6 @@ track(RunService.Heartbeat:Connect(function(dt)
         root.AssemblyLinearVelocity = Vector3.zero
     end
 
-    if S.ESP then
-        espAcc = espAcc + dt
-        if espAcc >= 0.25 then
-            espAcc = 0
-            applyESP()
-            local rp = root.Position
-            for _, plr in next, Players:GetPlayers() do
-                if plr ~= LP and plr.Character then
-                    local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
-                    local bb = hrp and hrp:FindFirstChild("BrookESP")
-                    if bb then
-                        local lbl = bb:FindFirstChildOfClass("TextLabel")
-                        if lbl then
-                            lbl.Text = plr.Name .. "  [" .. math.floor((hrp.Position - rp).Magnitude) .. "m]"
-                        end
-                    end
-                end
-            end
-        end
-    end
-
     -- vehicle
     local model, seat = getVehicle()
     local base = model and vehicleBase(model, seat)
@@ -1456,12 +1867,15 @@ track(RunService.Heartbeat:Connect(function(dt)
     end
 end))
 
+track(RunService.RenderStepped:Connect(function()
+    if ESP.Enabled then pcall(espUpdate) end
+end))
+
 track(Players.PlayerRemoving:Connect(function(p)
-    if p.Character then
-        for _, n in next, { "BrookESP", "BrookHL" } do
-            local o = p.Character:FindFirstChild(n, true)
-            if o then o:Destroy() end
-        end
+    local e = espEntries[p]
+    if e then
+        dropEntry(e)
+        espEntries[p] = nil
     end
 end))
 
