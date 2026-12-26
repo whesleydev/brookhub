@@ -10,7 +10,6 @@ local RunService        = game:GetService("RunService")
 local UserInputService  = game:GetService("UserInputService")
 local Lighting          = game:GetService("Lighting")
 local VirtualUser       = game:GetService("VirtualUser")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CoreGui           = game:GetService("CoreGui")
 
 local LP   = Players.LocalPlayer
@@ -21,25 +20,26 @@ if genv().BrookHub and genv().BrookHub.Unload then
 end
 
 local S = {
-    WalkSpeed   = 16,
-    JumpPower   = 50,
-    Fly         = false,
-    FlySpeed    = 3,
-    Noclip      = false,
-    InfJump     = false,
-    AntiFling   = false,
-    AntiVoid    = false,
-    AutoAfk     = false,
-    Invisible   = false,
-    ESP         = false,
-    Fullbright  = false,
-    CarSpeed    = false,
-    CarSpeedVal = 150,
-    CarNoclip   = false,
-    CarFloat    = false,
-    CarFly      = false,
-    CarFlySpeed = 5,
-    CarNoGrav   = false,
+    WalkSpeed    = 16,
+    JumpPower    = 50,
+    Noclip       = false,
+    NoclipCarry  = false,
+    NoclipRadius = 6,
+    InfJump      = false,
+    AntiFling    = false,
+    AntiVoid     = false,
+    AutoAfk      = false,
+    Invisible    = false,
+    ESP          = false,
+    Fly          = false,
+    FlySpeed     = 60,
+    CarSpeed     = false,
+    CarSpeedVal  = 200,
+    CarNoclip    = false,
+    CarFloat     = false,
+    CarFly       = false,
+    CarFlySpeed  = 5,
+    CarNoGrav    = false,
 }
 
 local connections = {}
@@ -75,6 +75,7 @@ local Win = new("ScreenGui", {
     ResetOnSpawn = false,
     IgnoreGuiInset = true,
     ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    DisplayOrder = 9999,
 })
 if not pcall(function() Win.Parent = CoreGui end) then
     Win.Parent = LP:WaitForChild("PlayerGui")
@@ -88,8 +89,8 @@ local MUTED  = Color3.fromRGB(150, 150, 170)
 
 local Main = new("Frame", {
     Parent = Win,
-    Size = UDim2.new(0, 290, 0, 400),
-    Position = UDim2.new(0, 20, 0, 60),
+    Size = UDim2.new(0, 300, 0, 420),
+    Position = UDim2.new(0, 15, 0, 50),
     BackgroundColor3 = BG,
     BorderSizePixel = 0,
     ClipsDescendants = true,
@@ -99,77 +100,56 @@ new("UIStroke", {Parent = Main, Color = ACCENT, Thickness = 1, Transparency = 0.
 
 local Header = new("Frame", {
     Parent = Main,
-    Size = UDim2.new(1, 0, 0, 36),
+    Size = UDim2.new(1, 0, 0, 34),
     BackgroundColor3 = PANEL,
     BorderSizePixel = 0,
+    ZIndex = 5,
 })
 new("UICorner", {Parent = Header, CornerRadius = UDim.new(0, 10)})
 
 new("TextLabel", {
     Parent = Header,
-    Size = UDim2.new(1, -80, 1, 0),
-    Position = UDim2.new(0, 14, 0, 0),
+    Size = UDim2.new(1, -90, 1, 0),
+    Position = UDim2.new(0, 12, 0, 0),
     BackgroundTransparency = 1,
     Text = "brook hub",
     TextColor3 = TXT,
     TextXAlignment = Enum.TextXAlignment.Left,
     Font = Enum.Font.GothamBold,
-    TextSize = 15,
+    TextSize = 14,
+    ZIndex = 5,
 })
 
-local HideBtn = new("TextButton", {
-    Parent = Header,
-    Size = UDim2.new(0, 26, 0, 26),
-    Position = UDim2.new(1, -62, 0, 5),
-    BackgroundColor3 = Color3.fromRGB(40, 40, 54),
-    Text = "-",
-    TextColor3 = TXT,
-    TextSize = 16,
-    Font = Enum.Font.GothamBold,
-    BorderSizePixel = 0,
+local MinBtn = new("TextButton", {
+    Parent = Header, Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -58, 0, 5),
+    BackgroundColor3 = Color3.fromRGB(40, 40, 54), Text = "-", TextColor3 = TXT,
+    TextSize = 16, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = 5,
 })
-new("UICorner", {Parent = HideBtn, CornerRadius = UDim.new(0, 6)})
+new("UICorner", {Parent = MinBtn, CornerRadius = UDim.new(0, 6)})
 
 local CloseBtn = new("TextButton", {
-    Parent = Header,
-    Size = UDim2.new(0, 26, 0, 26),
-    Position = UDim2.new(1, -32, 0, 5),
-    BackgroundColor3 = Color3.fromRGB(60, 30, 40),
-    Text = "x",
-    TextColor3 = TXT,
-    TextSize = 16,
-    Font = Enum.Font.GothamBold,
-    BorderSizePixel = 0,
+    Parent = Header, Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -30, 0, 5),
+    BackgroundColor3 = Color3.fromRGB(60, 30, 40), Text = "x", TextColor3 = TXT,
+    TextSize = 14, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = 5,
 })
 new("UICorner", {Parent = CloseBtn, CornerRadius = UDim.new(0, 6)})
 
 local OpenBtn = new("TextButton", {
-    Parent = Win,
-    Size = UDim2.new(0, 44, 0, 44),
-    Position = UDim2.new(0, 20, 0, 60),
-    BackgroundColor3 = ACCENT,
-    Text = "B",
-    TextColor3 = TXT,
-    Font = Enum.Font.GothamBold,
-    TextSize = 18,
-    BorderSizePixel = 0,
-    Visible = false,
+    Parent = Win, Size = UDim2.new(0, 44, 0, 44), Position = UDim2.new(0, 15, 0, 50),
+    BackgroundColor3 = ACCENT, Text = "B", TextColor3 = TXT,
+    Font = Enum.Font.GothamBold, TextSize = 18, BorderSizePixel = 0, Visible = false,
 })
 new("UICorner", {Parent = OpenBtn, CornerRadius = UDim.new(1, 0)})
-OpenBtn.MouseButton1Click:Connect(function()
-    Main.Visible = true
-    OpenBtn.Visible = false
-end)
-HideBtn.MouseButton1Click:Connect(function()
-    Main.Visible = false
-    OpenBtn.Visible = true
-end)
-CloseBtn.MouseButton1Click:Connect(function()
-    Main.Visible = false
-    OpenBtn.Visible = true
-end)
 
--- drag (mouse + touch)
+local function showMenu(v)
+    Main.Visible = v
+    OpenBtn.Visible = not v
+end
+OpenBtn.MouseButton1Click:Connect(function() showMenu(true) end)
+MinBtn.MouseButton1Click:Connect(function() showMenu(false) end)
+CloseBtn.MouseButton1Click:Connect(function() showMenu(false) end)
+
+-- drag
 do
     local dragging, startInput, startPos
     Header.InputBegan:Connect(function(input)
@@ -196,38 +176,33 @@ do
     end))
 end
 
+-- tab bar
 local TabBar = new("Frame", {
     Parent = Main,
-    Size = UDim2.new(1, -20, 0, 28),
-    Position = UDim2.new(0, 10, 0, 44),
+    Size = UDim2.new(1, -16, 0, 26),
+    Position = UDim2.new(0, 8, 0, 40),
     BackgroundTransparency = 1,
 })
 new("UIListLayout", {
-    Parent = TabBar,
-    FillDirection = Enum.FillDirection.Horizontal,
-    Padding = UDim.new(0, 5),
-    SortOrder = Enum.SortOrder.LayoutOrder,
+    Parent = TabBar, FillDirection = Enum.FillDirection.Horizontal,
+    Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder,
 })
 
 local Content = new("Frame", {
     Parent = Main,
-    Size = UDim2.new(1, -20, 1, -84),
-    Position = UDim2.new(0, 10, 0, 78),
+    Size = UDim2.new(1, -16, 1, -74),
+    Position = UDim2.new(0, 8, 0, 70),
     BackgroundTransparency = 1,
+    ClipsDescendants = true,
 })
 
 local pages, activeTab = {}, nil
 
 local function makeTab(name)
     local btn = new("TextButton", {
-        Parent = TabBar,
-        Size = UDim2.new(0, 64, 1, 0),
-        BackgroundColor3 = PANEL,
-        Text = name,
-        TextColor3 = MUTED,
-        Font = Enum.Font.GothamMedium,
-        TextSize = 11,
-        BorderSizePixel = 0,
+        Parent = TabBar, Size = UDim2.new(0, 52, 1, 0), BackgroundColor3 = PANEL,
+        Text = name, TextColor3 = MUTED, Font = Enum.Font.GothamMedium,
+        TextSize = 10, BorderSizePixel = 0,
     })
     new("UICorner", {Parent = btn, CornerRadius = UDim.new(0, 6)})
 
@@ -236,21 +211,26 @@ local function makeTab(name)
         Size = UDim2.new(1, 0, 1, 0),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        ScrollBarThickness = 3,
+        ScrollBarThickness = 4,
         ScrollBarImageColor3 = ACCENT,
-        CanvasSize = UDim2.new(0, 0, 0, 0),
+        ScrollBarImageTransparency = 0.2,
+        CanvasSize = UDim2.new(0, 0, 0, 600),
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+        ScrollingEnabled = true,
         Visible = false,
     })
-    new("UIListLayout", {
-        Parent = page,
-        Padding = UDim.new(0, 6),
+    local layout = new("UIListLayout", {
+        Parent = page, Padding = UDim.new(0, 5),
         SortOrder = Enum.SortOrder.LayoutOrder,
     })
     new("UIPadding", {
-        Parent = page,
-        PaddingRight = UDim.new(0, 6),
-        PaddingBottom = UDim.new(0, 8),
+        Parent = page, PaddingRight = UDim.new(0, 6), PaddingBottom = UDim.new(0, 10),
     })
+
+    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        page.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 16)
+    end)
+
     pages[name] = page
 
     btn.MouseButton1Click:Connect(function()
@@ -275,62 +255,42 @@ end
 
 local function section(parent, title)
     return new("TextLabel", {
-        Parent = parent,
-        Size = UDim2.new(1, 0, 0, 22),
-        BackgroundTransparency = 1,
-        Text = title:upper(),
-        TextColor3 = ACCENT,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
+        Text = title:upper(), TextColor3 = ACCENT,
         TextXAlignment = Enum.TextXAlignment.Left,
-        Font = Enum.Font.GothamBold,
-        TextSize = 11,
+        Font = Enum.Font.GothamBold, TextSize = 10,
     })
 end
 
 local function toggle(parent, label, default, callback)
     local row = new("TextButton", {
-        Parent = parent,
-        Size = UDim2.new(1, 0, 0, 34),
-        BackgroundColor3 = PANEL,
-        Text = "",
-        BorderSizePixel = 0,
-        AutoButtonColor = false,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = PANEL,
+        Text = "", BorderSizePixel = 0, AutoButtonColor = false,
     })
     new("UICorner", {Parent = row, CornerRadius = UDim.new(0, 6)})
-
     new("TextLabel", {
-        Parent = row,
-        Size = UDim2.new(1, -60, 1, 0),
-        Position = UDim2.new(0, 10, 0, 0),
-        BackgroundTransparency = 1,
-        Text = label,
-        TextColor3 = TXT,
+        Parent = row, Size = UDim2.new(1, -58, 1, 0), Position = UDim2.new(0, 10, 0, 0),
+        BackgroundTransparency = 1, Text = label, TextColor3 = TXT,
         TextXAlignment = Enum.TextXAlignment.Left,
-        Font = Enum.Font.Gotham,
-        TextSize = 12,
+        Font = Enum.Font.Gotham, TextSize = 11,
     })
-
     local pill = new("Frame", {
-        Parent = row,
-        Size = UDim2.new(0, 34, 0, 18),
-        Position = UDim2.new(1, -44, 0.5, -9),
-        BackgroundColor3 = Color3.fromRGB(50, 50, 62),
-        BorderSizePixel = 0,
+        Parent = row, Size = UDim2.new(0, 32, 0, 17),
+        Position = UDim2.new(1, -42, 0.5, -8),
+        BackgroundColor3 = Color3.fromRGB(50, 50, 62), BorderSizePixel = 0,
     })
     new("UICorner", {Parent = pill, CornerRadius = UDim.new(1, 0)})
-
     local dot = new("Frame", {
-        Parent = pill,
-        Size = UDim2.new(0, 14, 0, 14),
-        Position = UDim2.new(0, 2, 0.5, -7),
-        BackgroundColor3 = TXT,
-        BorderSizePixel = 0,
+        Parent = pill, Size = UDim2.new(0, 13, 0, 13),
+        Position = UDim2.new(0, 2, 0.5, -6),
+        BackgroundColor3 = TXT, BorderSizePixel = 0,
     })
     new("UICorner", {Parent = dot, CornerRadius = UDim.new(1, 0)})
 
     local state = default and true or false
     local function render()
         pill.BackgroundColor3 = state and ACCENT or Color3.fromRGB(50, 50, 62)
-        dot.Position = state and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
+        dot.Position = state and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 2, 0.5, -6)
     end
     render()
 
@@ -339,63 +299,38 @@ local function toggle(parent, label, default, callback)
         render()
         callback(state)
     end)
+    return row
 end
 
 local function slider(parent, label, min, max, default, callback)
     local row = new("Frame", {
-        Parent = parent,
-        Size = UDim2.new(1, 0, 0, 46),
-        BackgroundColor3 = PANEL,
-        BorderSizePixel = 0,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 46),
+        BackgroundColor3 = PANEL, BorderSizePixel = 0,
     })
     new("UICorner", {Parent = row, CornerRadius = UDim.new(0, 6)})
 
     local valLbl = new("TextLabel", {
-        Parent = row,
-        Size = UDim2.new(0, 70, 0, 22),
-        Position = UDim2.new(1, -80, 0, 6),
-        BackgroundTransparency = 1,
-        Text = tostring(default),
-        TextColor3 = ACCENT,
-        TextXAlignment = Enum.TextXAlignment.Right,
-        Font = Enum.Font.GothamBold,
-        TextSize = 12,
+        Parent = row, Size = UDim2.new(0, 70, 0, 20), Position = UDim2.new(1, -78, 0, 4),
+        BackgroundTransparency = 1, Text = tostring(default), TextColor3 = ACCENT,
+        TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold, TextSize = 11,
     })
-
     new("TextLabel", {
-        Parent = row,
-        Size = UDim2.new(1, -90, 0, 22),
-        Position = UDim2.new(0, 10, 0, 6),
-        BackgroundTransparency = 1,
-        Text = label,
-        TextColor3 = TXT,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        Font = Enum.Font.Gotham,
-        TextSize = 12,
+        Parent = row, Size = UDim2.new(1, -90, 0, 20), Position = UDim2.new(0, 10, 0, 4),
+        BackgroundTransparency = 1, Text = label, TextColor3 = TXT,
+        TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.Gotham, TextSize = 11,
     })
 
     local hit = new("Frame", {
-        Parent = row,
-        Size = UDim2.new(1, -20, 0, 20),
-        Position = UDim2.new(0, 10, 0, 24),
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
+        Parent = row, Size = UDim2.new(1, -20, 0, 18), Position = UDim2.new(0, 10, 0, 24),
+        BackgroundTransparency = 1, BorderSizePixel = 0,
     })
-
     local bar = new("Frame", {
-        Parent = hit,
-        Size = UDim2.new(1, 0, 0, 6),
-        Position = UDim2.new(0, 0, 0.5, -3),
-        BackgroundColor3 = Color3.fromRGB(50, 50, 62),
-        BorderSizePixel = 0,
+        Parent = hit, Size = UDim2.new(1, 0, 0, 6), Position = UDim2.new(0, 0, 0.5, -3),
+        BackgroundColor3 = Color3.fromRGB(50, 50, 62), BorderSizePixel = 0,
     })
     new("UICorner", {Parent = bar, CornerRadius = UDim.new(1, 0)})
-
     local fill = new("Frame", {
-        Parent = bar,
-        Size = UDim2.new(0, 0, 1, 0),
-        BackgroundColor3 = ACCENT,
-        BorderSizePixel = 0,
+        Parent = bar, Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = ACCENT, BorderSizePixel = 0,
     })
     new("UICorner", {Parent = fill, CornerRadius = UDim.new(1, 0)})
 
@@ -431,26 +366,110 @@ local function slider(parent, label, min, max, default, callback)
     end))
 
     set(default)
+    return row
 end
 
 local function button(parent, label, callback)
     local b = new("TextButton", {
-        Parent = parent,
-        Size = UDim2.new(1, 0, 0, 32),
-        BackgroundColor3 = PANEL,
-        Text = label,
-        TextColor3 = TXT,
-        Font = Enum.Font.GothamMedium,
-        TextSize = 12,
-        BorderSizePixel = 0,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = PANEL,
+        Text = label, TextColor3 = TXT, Font = Enum.Font.GothamMedium,
+        TextSize = 11, BorderSizePixel = 0,
     })
     new("UICorner", {Parent = b, CornerRadius = UDim.new(0, 6)})
     b.MouseButton1Click:Connect(callback)
     return b
 end
 
+local function hint(parent, text)
+    return new("TextLabel", {
+        Parent = parent, Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1,
+        Text = text, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left,
+        Font = Enum.Font.Gotham, TextSize = 10, TextWrapped = true,
+    })
+end
+
 -- ============================================================
--- FEATURES — invisibility
+-- FLY PAD
+-- ============================================================
+local flyInput = { up = false, down = false, left = false, right = false }
+
+local Pad = new("Frame", {
+    Parent = Win,
+    Size = UDim2.new(0, 150, 0, 150),
+    Position = UDim2.new(1, -175, 1, -215),
+    BackgroundTransparency = 1,
+    Visible = false,
+})
+
+local function padBtn(label, pos, key)
+    local b = new("TextButton", {
+        Parent = Pad,
+        Size = UDim2.new(0, 46, 0, 46),
+        Position = pos,
+        BackgroundColor3 = Color3.fromRGB(30, 30, 42),
+        BackgroundTransparency = 0.2,
+        Text = label,
+        TextColor3 = TXT,
+        Font = Enum.Font.GothamBold,
+        TextSize = 20,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+    })
+    new("UICorner", {Parent = b, CornerRadius = UDim.new(1, 0)})
+    new("UIStroke", {Parent = b, Color = ACCENT, Thickness = 1, Transparency = 0.35})
+
+    b.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            flyInput[key] = true
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    flyInput[key] = false
+                end
+            end)
+        end
+    end)
+    b.MouseButton1Up:Connect(function() flyInput[key] = false end)
+    b.MouseLeave:Connect(function() flyInput[key] = false end)
+    return b
+end
+
+padBtn("^", UDim2.new(0, 52, 0, 0),   "up")
+padBtn("v", UDim2.new(0, 52, 0, 104), "down")
+padBtn("<", UDim2.new(0, 0, 0, 52),   "left")
+padBtn(">", UDim2.new(0, 104, 0, 52), "right")
+
+-- ============================================================
+-- NOCLIP
+-- ============================================================
+local function setNoCollide(model, on)
+    if not model then return end
+    for _, part in next, model:GetDescendants() do
+        if part:IsA("BasePart") then
+            if part.CanCollide == on then part.CanCollide = not on end
+        end
+    end
+end
+
+local function applyNoclip()
+    local char, root = getChar(), getRoot()
+    if not char or not root then return end
+    setNoCollide(char, true)
+
+    if S.NoclipCarry then
+        for _, plr in next, Players:GetPlayers() do
+            if plr ~= LP and plr.Character then
+                local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                if hrp and (hrp.Position - root.Position).Magnitude <= S.NoclipRadius then
+                    setNoCollide(plr.Character, true)
+                end
+            end
+        end
+    end
+end
+
+-- ============================================================
+-- INVISIBILITY
 -- ============================================================
 local invisCache = {}
 
@@ -471,14 +490,14 @@ local function setInvisible(on)
         end
         S.Invisible = true
     else
-        for obj, vals in next, invisCache do
+        for obj, v in next, invisCache do
             if obj and obj.Parent then
                 pcall(function()
                     if obj:IsA("BasePart") then
-                        obj.Transparency = vals[1]
-                        obj.LocalTransparencyModifier = vals[2]
+                        obj.Transparency = v[1]
+                        obj.LocalTransparencyModifier = v[2]
                     else
-                        obj.Transparency = vals[1]
+                        obj.Transparency = v[1]
                     end
                 end)
             end
@@ -489,7 +508,7 @@ local function setInvisible(on)
 end
 
 -- ============================================================
--- FEATURES — ESP
+-- ESP
 -- ============================================================
 local function destroyESP()
     for _, plr in next, Players:GetPlayers() do
@@ -511,31 +530,22 @@ local function applyESP()
             if hrp then
                 if not hrp:FindFirstChild("BrookESP") then
                     local bb = new("BillboardGui", {
-                        Name = "BrookESP",
-                        Parent = hrp,
+                        Name = "BrookESP", Parent = hrp,
                         Size = UDim2.new(0, 170, 0, 32),
-                        StudsOffset = Vector3.new(0, 2.6, 0),
-                        AlwaysOnTop = true,
+                        StudsOffset = Vector3.new(0, 2.6, 0), AlwaysOnTop = true,
                     })
                     new("TextLabel", {
-                        Parent = bb,
-                        Size = UDim2.new(1, 0, 1, 0),
-                        BackgroundTransparency = 1,
-                        TextColor3 = ACCENT,
-                        Font = Enum.Font.GothamBold,
-                        TextSize = 13,
-                        TextStrokeTransparency = 0.5,
+                        Parent = bb, Size = UDim2.new(1, 0, 1, 0),
+                        BackgroundTransparency = 1, TextColor3 = ACCENT,
+                        Font = Enum.Font.GothamBold, TextSize = 13, TextStrokeTransparency = 0.5,
                     })
                 end
                 if not c:FindFirstChild("BrookHL") then
                     pcall(function()
                         local h = new("Highlight", {
-                            Name = "BrookHL",
-                            Parent = c,
-                            FillColor = ACCENT,
-                            FillTransparency = 0.75,
-                            OutlineColor = ACCENT,
-                            OutlineTransparency = 0,
+                            Name = "BrookHL", Parent = c,
+                            FillColor = ACCENT, FillTransparency = 0.75,
+                            OutlineColor = ACCENT, OutlineTransparency = 0,
                         })
                         h.Adornee = c
                     end)
@@ -546,29 +556,51 @@ local function applyESP()
 end
 
 -- ============================================================
--- FEATURES — vehicle
+-- VEHICLE
 -- ============================================================
 local function getVehicle()
     local hum = getHum()
     local seat = hum and hum.SeatPart
     if not seat then return nil end
-    return seat:FindFirstAncestorOfClass("Model"), seat
-end
 
-local carObjs = {}
-local function clearCar()
-    for _, o in next, carObjs do pcall(function() o:Destroy() end) end
-    carObjs = {}
-    local model = getVehicle()
-    if model then
-        for _, d in next, model:GetDescendants() do
-            if d:IsA("BasePart") then d.CanCollide = true end
+    local node = seat
+    local fallback
+    for _ = 1, 5 do
+        node = node.Parent
+        if not node or node == workspace then break end
+        if node:IsA("Model") then
+            local parts = 0
+            for _, d in next, node:GetDescendants() do
+                if d:IsA("BasePart") then parts = parts + 1 end
+            end
+            if parts >= 2 and parts <= 300 then
+                if node.PrimaryPart then return node, seat end
+                fallback = fallback or node
+            end
         end
     end
+    return fallback, seat
+end
+
+local function vehicleBase(model, seat)
+    if model and model.PrimaryPart then return model.PrimaryPart end
+    if seat and seat:IsA("BasePart") then return seat end
+    if model then
+        for _, d in next, model:GetDescendants() do
+            if d:IsA("BasePart") then return d end
+        end
+    end
+    return nil
+end
+
+local carMovers = {}
+local function clearCarMovers()
+    for _, o in next, carMovers do pcall(function() o:Destroy() end) end
+    carMovers = {}
 end
 
 -- ============================================================
--- FEATURES — teleport
+-- TELEPORT
 -- ============================================================
 local waypoints = {}
 
@@ -583,7 +615,7 @@ local function aimPosition()
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = { getChar() }
-    local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, params)
+    local hit = workspace:Raycast(ray.Origin, ray.Direction * 600, params)
     return hit and (hit.Position + Vector3.new(0, 3.5, 0)) or (ray.Origin + ray.Direction * 30)
 end
 
@@ -591,6 +623,7 @@ end
 -- PAGES
 -- ============================================================
 local pPlayer = makeTab("player")
+local pFly    = makeTab("fly")
 local pCar    = makeTab("car")
 local pVisual = makeTab("visual")
 local pTp     = makeTab("tp")
@@ -600,9 +633,11 @@ section(pPlayer, "movement")
 slider(pPlayer, "walkspeed", 16, 400, 16, function(v) S.WalkSpeed = v end)
 slider(pPlayer, "jumppower", 50, 600, 50, function(v) S.JumpPower = v end)
 toggle(pPlayer, "infinite jump", false, function(v) S.InfJump = v end)
-toggle(pPlayer, "fly", false, function(v) S.Fly = v end)
-slider(pPlayer, "fly speed", 1, 20, 3, function(v) S.FlySpeed = v end)
-toggle(pPlayer, "noclip (atravessar paredes)", false, function(v) S.Noclip = v end)
+
+section(pPlayer, "noclip")
+toggle(pPlayer, "noclip paredes", false, function(v) S.Noclip = v end)
+toggle(pPlayer, "noclip nos carregados", false, function(v) S.NoclipCarry = v end)
+slider(pPlayer, "noclip alcance", 2, 20, 6, function(v) S.NoclipRadius = v end)
 
 section(pPlayer, "stealth")
 toggle(pPlayer, "invisible", false, function(v) setInvisible(v) end)
@@ -612,16 +647,28 @@ toggle(pPlayer, "anti-fling", false, function(v) S.AntiFling = v end)
 toggle(pPlayer, "anti-void", false, function(v) S.AntiVoid = v end)
 toggle(pPlayer, "auto-afk", false, function(v) S.AutoAfk = v end)
 
+-- FLY
+section(pFly, "voar")
+toggle(pFly, "fly", false, function(v)
+    S.Fly = v
+    Pad.Visible = v
+    if v then
+        showMenu(false)
+    else
+        flyInput.up, flyInput.down, flyInput.left, flyInput.right = false, false, false, false
+    end
+end)
+slider(pFly, "velocidade", 10, 300, 60, function(v) S.FlySpeed = v end)
+section(pFly, "controle")
+hint(pFly, "pad aparece na tela quando o fly liga.\n^ sobe  v desce  < > strafe\nanalogico = frente/tras\ntoca no B pra voltar ao menu")
+
 -- CAR
-section(pCar, "velocity")
+section(pCar, "speed")
 toggle(pCar, "super speed", false, function(v) S.CarSpeed = v end)
-slider(pCar, "speed value", 50, 600, 150, function(v) S.CarSpeedVal = v end)
+slider(pCar, "speed value", 50, 600, 200, function(v) S.CarSpeedVal = v end)
 
 section(pCar, "physics")
-toggle(pCar, "car noclip", false, function(v)
-    S.CarNoclip = v
-    if not v then clearCar() end
-end)
+toggle(pCar, "car noclip", false, function(v) S.CarNoclip = v end)
 toggle(pCar, "car float", false, function(v) S.CarFloat = v end)
 toggle(pCar, "car no gravity", false, function(v) S.CarNoGrav = v end)
 toggle(pCar, "car fly", false, function(v) S.CarFly = v end)
@@ -629,8 +676,15 @@ slider(pCar, "car fly speed", 1, 20, 5, function(v) S.CarFlySpeed = v end)
 button(pCar, "reset car physics", function()
     S.CarSpeed, S.CarNoclip, S.CarFloat = false, false, false
     S.CarFly, S.CarNoGrav = false, false
-    clearCar()
+    clearCarMovers()
+    local model = getVehicle()
+    if model then
+        for _, d in next, model:GetDescendants() do
+            if d:IsA("BasePart") then d.CanCollide = true end
+        end
+    end
 end)
+hint(pCar, "precisa estar sentado no carro.")
 
 -- VISUAL
 section(pVisual, "esp")
@@ -646,20 +700,18 @@ end)
 section(pVisual, "world")
 toggle(pVisual, "fullbright", false, function(v)
     if v then
-        S.Fullbright = true
         S._oldBr, S._oldAm, S._oldOut = Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient
         Lighting.Brightness = 3
         Lighting.Ambient = Color3.fromRGB(200, 200, 200)
         Lighting.OutdoorAmbient = Color3.fromRGB(200, 200, 200)
     elseif S._oldBr then
-        S.Fullbright = false
         Lighting.Brightness = S._oldBr
         Lighting.Ambient = S._oldAm
         Lighting.OutdoorAmbient = S._oldOut
     end
 end)
 
--- TELEPORT
+-- TP
 section(pTp, "players")
 local tpList
 local function buildTpList(parent)
@@ -677,15 +729,10 @@ local function buildTpList(parent)
     for _, p in next, sorted do
         i = i + 1
         local row = new("TextButton", {
-            Parent = tpList,
-            Size = UDim2.new(1, 0, 0, 28),
-            BackgroundColor3 = PANEL,
-            Text = "  " .. p.Name .. "   >",
-            TextColor3 = TXT,
+            Parent = tpList, Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = PANEL,
+            Text = "  " .. p.Name .. "   >", TextColor3 = TXT,
             TextXAlignment = Enum.TextXAlignment.Left,
-            Font = Enum.Font.Gotham,
-            TextSize = 11,
-            BorderSizePixel = 0,
+            Font = Enum.Font.Gotham, TextSize = 11, BorderSizePixel = 0,
         })
         new("UICorner", { Parent = row, CornerRadius = UDim.new(0, 5) })
         row.MouseButton1Click:Connect(function()
@@ -734,6 +781,7 @@ local spawnFrame = nil
 local espAcc = 0
 local flyVel = nil
 local carVel, carForce = nil, nil
+local lastCarBase = nil
 
 local function onChar(char)
     local hum  = char:WaitForChild("Humanoid")
@@ -761,33 +809,38 @@ track(RunService.Heartbeat:Connect(function(dt)
     if hum.WalkSpeed ~= S.WalkSpeed then hum.WalkSpeed = S.WalkSpeed end
     if hum.JumpPower ~= S.JumpPower then hum.JumpPower = S.JumpPower end
 
-    -- noclip
-    if S.Noclip then
-        for _, part in next, char:GetDescendants() do
-            if part:IsA("BasePart") and part.CanCollide then part.CanCollide = false end
-        end
-    end
+    if S.Noclip then applyNoclip() end
 
     -- fly
     if S.Fly then
         if not flyVel then
             flyVel = Instance.new("BodyVelocity")
             flyVel.Name = "BrookFly"
-            flyVel.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+            flyVel.MaxForce = Vector3.new(1e7, 1e7, 1e7)
             flyVel.Velocity = Vector3.zero
         end
         flyVel.Parent = root
-        local v = hum.MoveDirection * (S.FlySpeed * 18)
-        if UserInputService:IsKeyDown(Enum.KeyCode.Space) or hum.Jump then
-            v = v + Vector3.new(0, S.FlySpeed * 18, 0)
+
+        local cam = workspace.CurrentCamera
+        local dir = hum.MoveDirection
+        if flyInput.up then dir = dir + Vector3.new(0, 1, 0) end
+        if flyInput.down then dir = dir - Vector3.new(0, 1, 0) end
+        if flyInput.left then dir = dir - cam.CFrame.RightVector end
+        if flyInput.right then dir = dir + cam.CFrame.RightVector end
+
+        if dir.Magnitude > 0 then
+            flyVel.Velocity = dir.Unit * S.FlySpeed
+        else
+            flyVel.Velocity = Vector3.zero
         end
-        flyVel.Velocity = v
+
+        if hum.PlatformStand ~= true then hum.PlatformStand = true end
     elseif flyVel then
         flyVel:Destroy()
         flyVel = nil
+        if hum.PlatformStand then hum.PlatformStand = false end
     end
 
-    -- anti-fling
     if S.AntiFling then
         if root.AssemblyAngularVelocity.Magnitude > 40 then
             root.AssemblyAngularVelocity = Vector3.zero
@@ -797,13 +850,11 @@ track(RunService.Heartbeat:Connect(function(dt)
         end
     end
 
-    -- anti-void
     if S.AntiVoid and spawnFrame and root.Position.Y < -50 then
         root.CFrame = spawnFrame + Vector3.new(0, 5, 0)
         root.AssemblyLinearVelocity = Vector3.zero
     end
 
-    -- ESP
     if S.ESP then
         espAcc = espAcc + dt
         if espAcc >= 0.25 then
@@ -827,61 +878,75 @@ track(RunService.Heartbeat:Connect(function(dt)
 
     -- vehicle
     local model, seat = getVehicle()
-    if model then
-        local base = model.PrimaryPart or (seat and seat.Parent) or model:FindFirstChildWhichIsA("BasePart")
-        if base then
-            if S.CarNoclip then
-                for _, d in next, model:GetDescendants() do
-                    if d:IsA("BasePart") then d.CanCollide = false end
-                end
-            end
+    local base = model and vehicleBase(model, seat)
 
-            if S.CarSpeed or S.CarFloat or S.CarFly then
-                if not carVel then
-                    carVel = Instance.new("BodyVelocity")
-                    carVel.Name = "BrookCarVel"
-                    carVel.MaxForce = Vector3.new(1e6, 1e6, 1e6)
-                    carObjs[#carObjs + 1] = carVel
-                end
+    if base then
+        if base ~= lastCarBase then
+            clearCarMovers()
+            carVel, carForce = nil, nil
+            lastCarBase = base
+        end
+
+        if S.CarSpeed and seat then
+            pcall(function() seat.MaxSpeed = S.CarSpeedVal end)
+            pcall(function() seat.Torque = 1e6 end)
+        end
+
+        if S.CarNoclip then
+            setNoCollide(model, true)
+        end
+
+        if S.CarSpeed or S.CarFloat or S.CarFly then
+            if not carVel then
+                carVel = Instance.new("BodyVelocity")
+                carVel.Name = "BrookCarVel"
+                carVel.MaxForce = Vector3.new(1e7, 1e7, 1e7)
                 carVel.Parent = base
-
-                if S.CarFly then
-                    local dir = hum.MoveDirection * S.CarFlySpeed * 15
-                    if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
-                        dir = dir + Vector3.new(0, S.CarFlySpeed * 15, 0)
-                    end
-                    carVel.Velocity = dir
-                elseif S.CarFloat then
-                    carVel.Velocity = Vector3.new(0, 2, 0)
-                elseif S.CarSpeed then
-                    local v = base.AssemblyLinearVelocity
-                    if v.Magnitude > 1 then
-                        carVel.Velocity = v.Unit * S.CarSpeedVal
-                    else
-                        carVel.Velocity = Vector3.zero
-                    end
-                end
-            elseif carVel then
-                carVel:Destroy()
-                carVel = nil
+                carMovers[#carMovers + 1] = carVel
             end
+            carVel.Parent = base
 
-            if S.CarNoGrav then
-                if not carForce then
-                    carForce = Instance.new("BodyForce")
-                    carForce.Name = "BrookCarGrav"
-                    carObjs[#carObjs + 1] = carForce
+            if S.CarFly then
+                local dir = hum.MoveDirection
+                if flyInput.up then dir = dir + Vector3.new(0, 1, 0) end
+                if flyInput.down then dir = dir - Vector3.new(0, 1, 0) end
+                if dir.Magnitude > 0 then
+                    carVel.Velocity = dir.Unit * (S.CarFlySpeed * 22)
+                else
+                    carVel.Velocity = Vector3.zero
                 end
+            elseif S.CarFloat then
+                carVel.Velocity = Vector3.new(0, 3, 0)
+            elseif S.CarSpeed then
+                local v = base.AssemblyLinearVelocity
+                if v.Magnitude > 1 then
+                    carVel.Velocity = v.Unit * S.CarSpeedVal
+                else
+                    carVel.Velocity = Vector3.zero
+                end
+            end
+        elseif carVel then
+            carVel:Destroy()
+            carVel = nil
+        end
+
+        if S.CarNoGrav then
+            if not carForce then
+                carForce = Instance.new("BodyForce")
+                carForce.Name = "BrookCarGrav"
                 carForce.Parent = base
-                carForce.Force = Vector3.new(0, workspace.Gravity * base:GetMass(), 0)
-            elseif carForce then
-                carForce:Destroy()
-                carForce = nil
+                carMovers[#carMovers + 1] = carForce
             end
+            carForce.Parent = base
+            carForce.Force = Vector3.new(0, workspace.Gravity * base:GetMass(), 0)
+        elseif carForce then
+            carForce:Destroy()
+            carForce = nil
         end
     elseif carVel or carForce then
-        clearCar()
+        clearCarMovers()
         carVel, carForce = nil, nil
+        lastCarBase = nil
     end
 end))
 
@@ -902,12 +967,16 @@ genv().BrookHub = {
         for _, c in next, connections do pcall(function() c:Disconnect() end) end
         connections = {}
         if flyVel then pcall(function() flyVel:Destroy() end) end
-        clearCar()
+        clearCarMovers()
         destroyESP()
         setInvisible(false)
         if Win then pcall(function() Win:Destroy() end) end
         local hum = getHum()
-        if hum then hum.WalkSpeed = 16 hum.JumpPower = 50 end
+        if hum then
+            hum.WalkSpeed = 16
+            hum.JumpPower = 50
+            hum.PlatformStand = false
+        end
         if S._oldBr then
             Lighting.Brightness = S._oldBr
             Lighting.Ambient = S._oldAm
