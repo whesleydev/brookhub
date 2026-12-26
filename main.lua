@@ -73,8 +73,6 @@ end
 -- ============================================================
 -- UI
 -- ============================================================
-local TweenService = game:GetService("TweenService")
-
 local function new(class, props)
     local o = Instance.new(class)
     for k, v in next, props do
@@ -95,156 +93,83 @@ if not pcall(function() Win.Parent = CoreGui end) then
     Win.Parent = LP:WaitForChild("PlayerGui")
 end
 
-local ACCENT  = Color3.fromRGB(140, 100, 255)
-local ACCENT2 = Color3.fromRGB(80, 200, 255)
-local BG      = Color3.fromRGB(13, 13, 19)
-local PANEL   = Color3.fromRGB(24, 24, 34)
-local PANEL2  = Color3.fromRGB(31, 31, 44)
-local TXT     = Color3.fromRGB(240, 240, 250)
-local MUTED   = Color3.fromRGB(140, 140, 165)
-
-local function gradient(obj, c1, c2, rot)
-    local g = Instance.new("UIGradient")
-    g.Color = ColorSequence.new(c1, c2)
-    g.Rotation = rot or 0
-    g.Parent = obj
-    return g
-end
-
-local function corner(obj, r)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, r)
-    c.Parent = obj
-    return c
-end
-
-local Glow = new("Frame", {
-    Parent = Win,
-    Size = UDim2.new(0, 320, 0, 446),
-    Position = UDim2.new(0, 7, 0, 42),
-    BackgroundColor3 = ACCENT,
-    BackgroundTransparency = 0.88,
-    BorderSizePixel = 0,
-    ZIndex = 0,
-})
-corner(Glow, 20)
+local ACCENT = Color3.fromRGB(120, 90, 255)
+local BG     = Color3.fromRGB(18, 18, 24)
+local PANEL  = Color3.fromRGB(28, 28, 38)
+local TXT    = Color3.fromRGB(235, 235, 245)
+local MUTED  = Color3.fromRGB(150, 150, 170)
 
 local Main = new("Frame", {
     Parent = Win,
-    Size = UDim2.new(0, 304, 0, 430),
+    Size = UDim2.new(0, 300, 0, 420),
     Position = UDim2.new(0, 15, 0, 50),
     BackgroundColor3 = BG,
     BorderSizePixel = 0,
     ClipsDescendants = true,
-    ZIndex = 2,
 })
-corner(Main, 14)
-local stroke = Instance.new("UIStroke")
-stroke.Thickness = 1.2
-stroke.Transparency = 0.35
-stroke.Parent = Main
-gradient(stroke, ACCENT, ACCENT2, 45)
+new("UICorner", {Parent = Main, CornerRadius = UDim.new(0, 10)})
+new("UIStroke", {Parent = Main, Color = ACCENT, Thickness = 1, Transparency = 0.55})
 
 local Header = new("Frame", {
     Parent = Main,
-    Size = UDim2.new(1, 0, 0, 40),
+    Size = UDim2.new(1, 0, 0, 34),
     BackgroundColor3 = PANEL,
     BorderSizePixel = 0,
     ZIndex = 5,
 })
-corner(Header, 14)
-gradient(Header, Color3.fromRGB(46, 32, 78), Color3.fromRGB(24, 24, 34), 90)
+new("UICorner", {Parent = Header, CornerRadius = UDim.new(0, 10)})
 
-local accentLine = new("Frame", {
+new("TextLabel", {
     Parent = Header,
-    Size = UDim2.new(1, 0, 0, 1.5),
-    Position = UDim2.new(0, 0, 1, -1.5),
-    BackgroundColor3 = ACCENT,
-    BorderSizePixel = 0,
-    ZIndex = 6,
-})
-gradient(accentLine, ACCENT, ACCENT2, 0)
-
-new("TextLabel", {
-    Parent = Header, Size = UDim2.new(1, -100, 0, 20), Position = UDim2.new(0, 16, 0, 6),
-    BackgroundTransparency = 1, Text = "brook hub", TextColor3 = TXT,
+    Size = UDim2.new(1, -90, 1, 0),
+    Position = UDim2.new(0, 12, 0, 0),
+    BackgroundTransparency = 1,
+    Text = "brook hub",
+    TextColor3 = TXT,
     TextXAlignment = Enum.TextXAlignment.Left,
-    Font = Enum.Font.GothamBold, TextSize = 15, ZIndex = 6,
-})
-new("TextLabel", {
-    Parent = Header, Size = UDim2.new(1, -100, 0, 14), Position = UDim2.new(0, 16, 0, 22),
-    BackgroundTransparency = 1, Text = "brookhaven rp", TextColor3 = MUTED,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    Font = Enum.Font.Gotham, TextSize = 9, ZIndex = 6,
+    Font = Enum.Font.GothamBold,
+    TextSize = 14,
+    ZIndex = 5,
 })
 
 local MinBtn = new("TextButton", {
-    Parent = Header, Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -60, 0, 8),
-    BackgroundColor3 = Color3.fromRGB(40, 40, 56), Text = "-", TextColor3 = TXT,
-    TextSize = 16, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = 6,
+    Parent = Header, Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -58, 0, 5),
+    BackgroundColor3 = Color3.fromRGB(40, 40, 54), Text = "-", TextColor3 = TXT,
+    TextSize = 16, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = 5,
 })
-corner(MinBtn, 7)
+new("UICorner", {Parent = MinBtn, CornerRadius = UDim.new(0, 6)})
 
 local CloseBtn = new("TextButton", {
-    Parent = Header, Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -32, 0, 8),
-    BackgroundColor3 = Color3.fromRGB(64, 32, 48), Text = "x", TextColor3 = TXT,
-    TextSize = 13, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = 6,
+    Parent = Header, Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -30, 0, 5),
+    BackgroundColor3 = Color3.fromRGB(60, 30, 40), Text = "x", TextColor3 = TXT,
+    TextSize = 14, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = 5,
 })
-corner(CloseBtn, 7)
+new("UICorner", {Parent = CloseBtn, CornerRadius = UDim.new(0, 6)})
 
 local OpenBtn = new("TextButton", {
-    Parent = Win, Size = UDim2.new(0, 46, 0, 46), Position = UDim2.new(0, 15, 0, 50),
+    Parent = Win, Size = UDim2.new(0, 44, 0, 44), Position = UDim2.new(0, 15, 0, 50),
     BackgroundColor3 = ACCENT, Text = "B", TextColor3 = TXT,
-    Font = Enum.Font.GothamBold, TextSize = 19, BorderSizePixel = 0, Visible = false,
-    ZIndex = 10,
+    Font = Enum.Font.GothamBold, TextSize = 18, BorderSizePixel = 0, Visible = false,
 })
-corner(OpenBtn, 23)
-new("UIStroke", { Parent = OpenBtn, Color = ACCENT2, Thickness = 1.5, Transparency = 0.3 })
+new("UICorner", {Parent = OpenBtn, CornerRadius = UDim.new(1, 0)})
 
 local function showMenu(v)
     Main.Visible = v
-    Glow.Visible = v
     OpenBtn.Visible = not v
 end
 OpenBtn.MouseButton1Click:Connect(function() showMenu(true) end)
 MinBtn.MouseButton1Click:Connect(function() showMenu(false) end)
 CloseBtn.MouseButton1Click:Connect(function() showMenu(false) end)
 
--- toast
-local ToastHolder = new("Frame", {
-    Parent = Win, Size = UDim2.new(0, 280, 0, 30),
-    Position = UDim2.new(0.5, -140, 0, 8),
-    BackgroundColor3 = PANEL2, BorderSizePixel = 0, Visible = false, ZIndex = 50,
-})
-corner(ToastHolder, 8)
-new("UIStroke", { Parent = ToastHolder, Color = ACCENT, Thickness = 1, Transparency = 0.4 })
-local ToastLbl = new("TextLabel", {
-    Parent = ToastHolder, Size = UDim2.new(1, -16, 1, 0), Position = UDim2.new(0, 8, 0, 0),
-    BackgroundTransparency = 1, Text = "", TextColor3 = TXT,
-    TextXAlignment = Enum.TextXAlignment.Center,
-    Font = Enum.Font.GothamMedium, TextSize = 11, ZIndex = 51,
-})
-local toastToken = 0
-local function notify(msg)
-    toastToken = toastToken + 1
-    local mine = toastToken
-    ToastLbl.Text = msg
-    ToastHolder.Visible = true
-    task.delay(3, function()
-        if toastToken == mine then ToastHolder.Visible = false end
-    end)
-end
-
 -- drag
 do
-    local dragging, startInput, startPos, glowPos
+    local dragging, startInput, startPos
     Header.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
             startInput = input.Position
             startPos = Main.Position
-            glowPos = Glow.Position
             input.Changed:Connect(function()
                 if input.UserInputState == Enum.UserInputState.End then dragging = false end
             end)
@@ -259,18 +184,16 @@ do
                 startPos.X.Scale, startPos.X.Offset + d.X,
                 startPos.Y.Scale, startPos.Y.Offset + d.Y
             )
-            Glow.Position = UDim2.new(
-                glowPos.X.Scale, glowPos.X.Offset + d.X,
-                glowPos.Y.Scale, glowPos.Y.Offset + d.Y
-            )
         end
     end))
 end
 
--- tabs
+-- tab bar
 local TabBar = new("Frame", {
-    Parent = Main, Size = UDim2.new(1, -20, 0, 26), Position = UDim2.new(0, 10, 0, 48),
-    BackgroundTransparency = 1, ZIndex = 5,
+    Parent = Main,
+    Size = UDim2.new(1, -16, 0, 26),
+    Position = UDim2.new(0, 8, 0, 40),
+    BackgroundTransparency = 1,
 })
 new("UIListLayout", {
     Parent = TabBar, FillDirection = Enum.FillDirection.Horizontal,
@@ -278,29 +201,35 @@ new("UIListLayout", {
 })
 
 local Content = new("Frame", {
-    Parent = Main, Size = UDim2.new(1, -20, 1, -86), Position = UDim2.new(0, 10, 0, 80),
-    BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 5,
+    Parent = Main,
+    Size = UDim2.new(1, -16, 1, -74),
+    Position = UDim2.new(0, 8, 0, 70),
+    BackgroundTransparency = 1,
+    ClipsDescendants = true,
 })
 
-local pages, activeTab, tabButtons = {}, nil, {}
+local pages, activeTab = {}, nil
 
 local function makeTab(name)
     local btn = new("TextButton", {
         Parent = TabBar, Size = UDim2.new(0, 43, 1, 0), BackgroundColor3 = PANEL,
         Text = name, TextColor3 = MUTED, Font = Enum.Font.GothamMedium,
-        TextSize = 10, BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 5,
+        TextSize = 10, BorderSizePixel = 0,
     })
-    corner(btn, 8)
-    tabButtons[name] = btn
+    new("UICorner", {Parent = btn, CornerRadius = UDim.new(0, 6)})
 
     local page = new("ScrollingFrame", {
-        Parent = Content, Size = UDim2.new(1, 0, 1, 0),
-        BackgroundTransparency = 1, BorderSizePixel = 0,
-        ScrollBarThickness = 3, ScrollBarImageColor3 = ACCENT,
-        ScrollBarImageTransparency = 0.25,
+        Parent = Content,
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 4,
+        ScrollBarImageColor3 = ACCENT,
+        ScrollBarImageTransparency = 0.2,
         CanvasSize = UDim2.new(0, 0, 0, 600),
         ScrollingDirection = Enum.ScrollingDirection.Y,
-        ScrollingEnabled = true, Visible = false, ZIndex = 5,
+        ScrollingEnabled = true,
+        Visible = false,
     })
     local layout = new("UIListLayout", {
         Parent = page, Padding = UDim.new(0, 5),
@@ -318,18 +247,10 @@ local function makeTab(name)
 
     btn.MouseButton1Click:Connect(function()
         for n, p in next, pages do p.Visible = (n == name) end
-        for n, b in next, tabButtons do
-            if n == name then
-                b.TextColor3 = TXT
-                b.BackgroundColor3 = ACCENT
-                if not b:FindFirstChild("UIGradient") then
-                    gradient(b, ACCENT, Color3.fromRGB(96, 64, 210), 0)
-                end
-            else
-                b.TextColor3 = MUTED
-                b.BackgroundColor3 = PANEL
-                local g = b:FindFirstChild("UIGradient")
-                if g then g:Destroy() end
+        for _, b in next, TabBar:GetChildren() do
+            if b:IsA("TextButton") then
+                b.TextColor3 = (b == btn) and TXT or MUTED
+                b.BackgroundColor3 = (b == btn) and ACCENT or PANEL
             end
         end
         activeTab = name
@@ -340,71 +261,54 @@ local function makeTab(name)
         page.Visible = true
         btn.TextColor3 = TXT
         btn.BackgroundColor3 = ACCENT
-        gradient(btn, ACCENT, Color3.fromRGB(96, 64, 210), 0)
     end
     return page
 end
 
 local function section(parent, title)
-    local holder = new("Frame", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 20),
-        BackgroundTransparency = 1, ZIndex = 5,
-    })
-    new("Frame", {
-        Parent = holder, Size = UDim2.new(0, 3, 0, 10), Position = UDim2.new(0, 0, 0, 5),
-        BackgroundColor3 = ACCENT, BorderSizePixel = 0, ZIndex = 5,
-    })
-    new("TextLabel", {
-        Parent = holder, Size = UDim2.new(1, -10, 1, 0), Position = UDim2.new(0, 9, 0, 0),
-        BackgroundTransparency = 1, Text = title:upper(), TextColor3 = ACCENT,
+    return new("TextLabel", {
+        Parent = parent, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
+        Text = title:upper(), TextColor3 = ACCENT,
         TextXAlignment = Enum.TextXAlignment.Left,
-        Font = Enum.Font.GothamBold, TextSize = 10, ZIndex = 5,
+        Font = Enum.Font.GothamBold, TextSize = 10,
     })
-    return holder
 end
 
 local function toggle(parent, label, default, callback)
     local row = new("TextButton", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = PANEL,
-        Text = "", BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 5,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = PANEL,
+        Text = "", BorderSizePixel = 0, AutoButtonColor = false,
     })
-    corner(row, 8)
-    new("UIStroke", { Parent = row, Color = Color3.fromRGB(48, 48, 66), Thickness = 1, Transparency = 0.6 })
+    new("UICorner", {Parent = row, CornerRadius = UDim.new(0, 6)})
     new("TextLabel", {
-        Parent = row, Size = UDim2.new(1, -60, 1, 0), Position = UDim2.new(0, 12, 0, 0),
+        Parent = row, Size = UDim2.new(1, -58, 1, 0), Position = UDim2.new(0, 10, 0, 0),
         BackgroundTransparency = 1, Text = label, TextColor3 = TXT,
         TextXAlignment = Enum.TextXAlignment.Left,
-        Font = Enum.Font.Gotham, TextSize = 11, ZIndex = 5,
+        Font = Enum.Font.Gotham, TextSize = 11,
     })
     local pill = new("Frame", {
-        Parent = row, Size = UDim2.new(0, 34, 0, 18), Position = UDim2.new(1, -46, 0.5, -9),
-        BackgroundColor3 = Color3.fromRGB(44, 44, 60), BorderSizePixel = 0, ZIndex = 5,
+        Parent = row, Size = UDim2.new(0, 32, 0, 17),
+        Position = UDim2.new(1, -42, 0.5, -8),
+        BackgroundColor3 = Color3.fromRGB(50, 50, 62), BorderSizePixel = 0,
     })
-    corner(pill, 9)
+    new("UICorner", {Parent = pill, CornerRadius = UDim.new(1, 0)})
     local dot = new("Frame", {
-        Parent = pill, Size = UDim2.new(0, 14, 0, 14), Position = UDim2.new(0, 2, 0.5, -7),
-        BackgroundColor3 = Color3.fromRGB(150, 150, 175), BorderSizePixel = 0, ZIndex = 6,
+        Parent = pill, Size = UDim2.new(0, 13, 0, 13),
+        Position = UDim2.new(0, 2, 0.5, -6),
+        BackgroundColor3 = TXT, BorderSizePixel = 0,
     })
-    corner(dot, 7)
+    new("UICorner", {Parent = dot, CornerRadius = UDim.new(1, 0)})
 
     local state = default and true or false
-    local function render(animate)
-        local targetPos = state and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
-        local targetCol = state and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(150, 150, 175)
-        pill.BackgroundColor3 = state and ACCENT or Color3.fromRGB(44, 44, 60)
-        if animate then
-            TweenService:Create(dot, TweenInfo.new(0.15, Enum.EasingStyle.Quad),
-                { Position = targetPos, BackgroundColor3 = targetCol }):Play()
-        else
-            dot.Position = targetPos
-            dot.BackgroundColor3 = targetCol
-        end
+    local function render()
+        pill.BackgroundColor3 = state and ACCENT or Color3.fromRGB(50, 50, 62)
+        dot.Position = state and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 2, 0.5, -6)
     end
-    render(false)
+    render()
 
     row.MouseButton1Click:Connect(function()
         state = not state
-        render(true)
+        render()
         callback(state)
     end)
     return row
@@ -412,51 +316,39 @@ end
 
 local function slider(parent, label, min, max, default, callback)
     local row = new("Frame", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 48),
-        BackgroundColor3 = PANEL, BorderSizePixel = 0, ZIndex = 5,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 46),
+        BackgroundColor3 = PANEL, BorderSizePixel = 0,
     })
-    corner(row, 8)
-    new("UIStroke", { Parent = row, Color = Color3.fromRGB(48, 48, 66), Thickness = 1, Transparency = 0.6 })
+    new("UICorner", {Parent = row, CornerRadius = UDim.new(0, 6)})
 
     local valLbl = new("TextLabel", {
-        Parent = row, Size = UDim2.new(0, 60, 0, 20), Position = UDim2.new(1, -72, 0, 5),
+        Parent = row, Size = UDim2.new(0, 70, 0, 20), Position = UDim2.new(1, -78, 0, 4),
         BackgroundTransparency = 1, Text = tostring(default), TextColor3 = ACCENT,
-        TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold,
-        TextSize = 11, ZIndex = 5,
+        TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold, TextSize = 11,
     })
     new("TextLabel", {
-        Parent = row, Size = UDim2.new(1, -90, 0, 20), Position = UDim2.new(0, 12, 0, 5),
+        Parent = row, Size = UDim2.new(1, -90, 0, 20), Position = UDim2.new(0, 10, 0, 4),
         BackgroundTransparency = 1, Text = label, TextColor3 = TXT,
-        TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.Gotham,
-        TextSize = 11, ZIndex = 5,
+        TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.Gotham, TextSize = 11,
     })
 
     local hit = new("Frame", {
-        Parent = row, Size = UDim2.new(1, -24, 0, 20), Position = UDim2.new(0, 12, 0, 24),
-        BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 5,
+        Parent = row, Size = UDim2.new(1, -20, 0, 18), Position = UDim2.new(0, 10, 0, 24),
+        BackgroundTransparency = 1, BorderSizePixel = 0,
     })
     local bar = new("Frame", {
         Parent = hit, Size = UDim2.new(1, 0, 0, 6), Position = UDim2.new(0, 0, 0.5, -3),
-        BackgroundColor3 = Color3.fromRGB(44, 44, 60), BorderSizePixel = 0, ZIndex = 5,
+        BackgroundColor3 = Color3.fromRGB(50, 50, 62), BorderSizePixel = 0,
     })
-    corner(bar, 3)
+    new("UICorner", {Parent = bar, CornerRadius = UDim.new(1, 0)})
     local fill = new("Frame", {
-        Parent = bar, Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = ACCENT,
-        BorderSizePixel = 0, ZIndex = 6,
+        Parent = bar, Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = ACCENT, BorderSizePixel = 0,
     })
-    corner(fill, 3)
-    gradient(fill, ACCENT, ACCENT2, 0)
-    local knob = new("Frame", {
-        Parent = bar, Size = UDim2.new(0, 12, 0, 12), Position = UDim2.new(0, -6, 0.5, -6),
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255), BorderSizePixel = 0, ZIndex = 7,
-    })
-    corner(knob, 6)
+    new("UICorner", {Parent = fill, CornerRadius = UDim.new(1, 0)})
 
     local function set(v)
         v = math.clamp(v, min, max)
-        local a = (v - min) / (max - min)
-        fill.Size = UDim2.new(a, 0, 1, 0)
-        knob.Position = UDim2.new(a, -6, 0.5, -6)
+        fill.Size = UDim2.new((v - min) / (max - min), 0, 1, 0)
         valLbl.Text = tostring(math.floor(v * 10 + 0.5) / 10)
         callback(v)
     end
@@ -491,18 +383,12 @@ end
 
 local function button(parent, label, callback)
     local b = new("TextButton", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = PANEL2,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = PANEL,
         Text = label, TextColor3 = TXT, Font = Enum.Font.GothamMedium,
-        TextSize = 11, BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 5,
+        TextSize = 11, BorderSizePixel = 0,
     })
-    corner(b, 8)
-    new("UIStroke", { Parent = b, Color = ACCENT, Thickness = 1, Transparency = 0.55 })
-    b.MouseEnter:Connect(function() b.BackgroundColor3 = Color3.fromRGB(40, 40, 58) end)
-    b.MouseLeave:Connect(function() b.BackgroundColor3 = PANEL2 end)
-    b.MouseButton1Click:Connect(function()
-        b.BackgroundColor3 = PANEL2
-        callback()
-    end)
+    new("UICorner", {Parent = b, CornerRadius = UDim.new(0, 6)})
+    b.MouseButton1Click:Connect(callback)
     return b
 end
 
@@ -510,9 +396,41 @@ local function hint(parent, text)
     return new("TextLabel", {
         Parent = parent, Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1,
         Text = text, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left,
-        TextYAlignment = Enum.TextYAlignment.Top,
-        Font = Enum.Font.Gotham, TextSize = 9, TextWrapped = true, ZIndex = 5,
+        Font = Enum.Font.Gotham, TextSize = 10, TextWrapped = true,
     })
+end
+
+
+local PANEL2 = Color3.fromRGB(31, 31, 44)
+
+local function corner(obj, r)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, r)
+    c.Parent = obj
+    return c
+end
+
+local ToastHolder = new("Frame", {
+    Parent = Win, Size = UDim2.new(0, 270, 0, 28),
+    Position = UDim2.new(0.5, -135, 0, 8),
+    BackgroundColor3 = PANEL, BorderSizePixel = 0, Visible = false, ZIndex = 50,
+})
+corner(ToastHolder, 7)
+local ToastLbl = new("TextLabel", {
+    Parent = ToastHolder, Size = UDim2.new(1, -12, 1, 0), Position = UDim2.new(0, 6, 0, 0),
+    BackgroundTransparency = 1, Text = "", TextColor3 = TXT,
+    TextXAlignment = Enum.TextXAlignment.Center,
+    Font = Enum.Font.GothamMedium, TextSize = 11, ZIndex = 51,
+})
+local toastToken = 0
+local function notify(msg)
+    toastToken = toastToken + 1
+    local mine = toastToken
+    ToastLbl.Text = tostring(msg)
+    ToastHolder.Visible = true
+    task.delay(3, function()
+        if toastToken == mine then ToastHolder.Visible = false end
+    end)
 end
 
 -- ============================================================
