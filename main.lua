@@ -189,16 +189,23 @@ do
 end
 
 -- tab bar
-local TabBar = new("Frame", {
+local TabBar = new("ScrollingFrame", {
     Parent = Main,
     Size = UDim2.new(1, -16, 0, 26),
     Position = UDim2.new(0, 8, 0, 40),
     BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    ScrollBarThickness = 0,
+    ScrollingDirection = Enum.ScrollingDirection.X,
+    CanvasSize = UDim2.new(0, 0, 0, 26),
 })
-new("UIListLayout", {
+local tabLayout = new("UIListLayout", {
     Parent = TabBar, FillDirection = Enum.FillDirection.Horizontal,
     Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder,
 })
+tabLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    TabBar.CanvasSize = UDim2.new(0, tabLayout.AbsoluteContentSize.X + 4, 0, 26)
+end)
 
 local Content = new("Frame", {
     Parent = Main,
@@ -212,7 +219,7 @@ local pages, activeTab = {}, nil
 
 local function makeTab(name)
     local btn = new("TextButton", {
-        Parent = TabBar, Size = UDim2.new(0, 32, 1, 0), BackgroundColor3 = PANEL,
+        Parent = TabBar, Size = UDim2.new(0, 44, 1, 0), BackgroundColor3 = PANEL,
         Text = name, TextColor3 = MUTED, Font = Enum.Font.GothamMedium,
         TextSize = 10, BorderSizePixel = 0,
     })
@@ -2143,6 +2150,7 @@ local pTp     = makeTab("tp")
 local pTroll  = makeTab("troll")
 local pExtra  = makeTab("extra")
 local pAvatar = makeTab("avatar")
+local pDash   = makeTab("dash")
 
 -- ---------------- PLAYER -----------------------------------
 section(pPlayer, "movement")
@@ -2725,6 +2733,176 @@ button(pAvatar, "APLICAR TAMANHO", function()
     notify(ok and (msg or "aplicado") or ("erro: " .. tostring(msg)))
 end)
 hint(pAvatar, "salva skin + acessorios + cores + escala.\ncom writefile os outfits ficam salvos entre sessoes.")
+
+-- ---------------- DASHBOARD --------------------------------
+local Dash = { angle = 0, acc = 0, center = nil, height = 6 }
+
+section(pDash, "seu avatar")
+
+local vpFrame = new("ViewportFrame", {
+    Parent = pDash,
+    Size = UDim2.new(1, 0, 0, 195),
+    BackgroundColor3 = Color3.fromRGB(19, 19, 27),
+    BorderSizePixel = 0,
+    Ambient = Color3.fromRGB(175, 175, 195),
+    LightColor = Color3.fromRGB(255, 255, 255),
+    LightDirection = Vector3.new(-0.4, -1, -0.6),
+    ZIndex = 5,
+})
+corner(vpFrame, 10)
+new("UIStroke", { Parent = vpFrame, Color = ACCENT, Thickness = 1, Transparency = 0.5 })
+
+local dashWorld = new("WorldModel", { Parent = vpFrame })
+local dashCam = new("Camera", { Parent = vpFrame, FieldOfView = 26 })
+vpFrame.CurrentCamera = dashCam
+
+local function renderDashChar()
+    dashWorld:ClearAllChildren()
+    local char = getChar()
+    if not char then return end
+
+    local clone = char:Clone()
+    for _, d in next, clone:GetDescendants() do
+        if d:IsA("BasePart") then
+            d.Anchored = true
+        elseif d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") then
+            d:Destroy()
+        end
+    end
+    clone.Parent = dashWorld
+
+    local ok, cf, size = pcall(function() return clone:GetBoundingBox() end)
+    if ok and cf then
+        Dash.center = cf.Position
+        Dash.height = math.max(size.Y, 4)
+    else
+        Dash.center = Vector3.zero
+        Dash.height = 6
+    end
+end
+
+local function dashSpin(dt)
+    if not Dash.center then return end
+    Dash.angle = Dash.angle + dt * 0.55
+    local r = Dash.height * 2.4
+    local pos = Dash.center + Vector3.new(
+        math.sin(Dash.angle) * r,
+        Dash.height * 0.15,
+        math.cos(Dash.angle) * r
+    )
+    dashCam.CFrame = CFrame.new(pos, Dash.center)
+end
+
+task.delay(1, function() pcall(renderDashChar) end)
+track(LP.CharacterAdded:Connect(function()
+    task.wait(1.2)
+    pcall(renderDashChar)
+end))
+
+local function dashRow(label)
+    local r = new("Frame", {
+        Parent = pDash, Size = UDim2.new(1, 0, 0, 26),
+        BackgroundColor3 = PANEL, BorderSizePixel = 0, ZIndex = 5,
+    })
+    corner(r, 6)
+    new("TextLabel", {
+        Parent = r, Size = UDim2.new(0, 116, 1, 0), Position = UDim2.new(0, 10, 0, 0),
+        BackgroundTransparency = 1, Text = label, TextColor3 = MUTED,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Font = Enum.Font.Gotham, TextSize = 10, ZIndex = 5,
+    })
+    return new("TextLabel", {
+        Parent = r, Size = UDim2.new(1, -136, 1, 0), Position = UDim2.new(0, 126, 0, 0),
+        BackgroundTransparency = 1, Text = "-", TextColor3 = TXT,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        Font = Enum.Font.GothamBold, TextSize = 10, ZIndex = 5,
+    })
+end
+
+section(pDash, "sobre voce")
+local dName  = dashRow("nome")
+local dUser  = dashRow("usuario")
+local dId    = dashRow("user id")
+local dAge   = dashRow("conta")
+local dHp    = dashRow("vida")
+local dSpeed = dashRow("walkspeed")
+local dPos   = dashRow("posicao")
+local dCash  = dashRow("saldo")
+
+section(pDash, "servidor")
+local dPlayers = dashRow("players")
+local dPing    = dashRow("ping")
+local dFps     = dashRow("fps")
+local dPhys    = dashRow("physics fps")
+local dUp      = dashRow("sessao")
+local dJob     = dashRow("server id")
+
+local statsService = game:GetService("Stats")
+local fpsFrames, fpsLast, fpsVal = 0, os.clock(), 0
+local startedAt = os.clock()
+
+local function pingText()
+    local ok, item = pcall(function()
+        return statsService.Network.ServerStatsItem["Data Ping"]
+    end)
+    if ok and item then
+        local ok2, v = pcall(function() return item:GetValueString() end)
+        if ok2 and v then return v end
+    end
+    return "n/d"
+end
+
+local function dashUpdate()
+    dName.Text = LP.DisplayName
+    dUser.Text = "@" .. LP.Name
+    dId.Text = tostring(LP.UserId)
+    dAge.Text = tostring(LP.AccountAge) .. " dias"
+
+    local hum = getHum()
+    local root = getRoot()
+    if hum then
+        dHp.Text = math.floor(hum.Health) .. "/" .. math.floor(hum.MaxHealth)
+        dSpeed.Text = tostring(math.floor(hum.WalkSpeed))
+    end
+    if root then
+        local p = root.Position
+        dPos.Text = string.format("%d, %d, %d", math.floor(p.X), math.floor(p.Y), math.floor(p.Z))
+    end
+
+    local cash = Brook.Money.Get()
+    dCash.Text = cash and tostring(cash) or "n/d"
+
+    dPlayers.Text = #Players:GetPlayers() .. "/" .. Players.MaxPlayers
+    dPing.Text = pingText()
+    dFps.Text = tostring(fpsVal)
+    local okPhys, phys = pcall(function() return workspace:GetRealPhysicsFPS() end)
+    dPhys.Text = okPhys and tostring(math.floor(phys)) or "n/d"
+    local secs = math.floor(os.clock() - startedAt)
+    dUp.Text = string.format("%02d:%02d", math.floor(secs / 60), secs % 60)
+    local job = game.JobId
+    dJob.Text = (job and job ~= "") and job:sub(1, 8) or "studio"
+end
+
+track(RunService.RenderStepped:Connect(function(dt)
+    fpsFrames = fpsFrames + 1
+    local now = os.clock()
+    if now - fpsLast >= 1 then
+        fpsVal = math.floor(fpsFrames / (now - fpsLast))
+        fpsFrames = 0
+        fpsLast = now
+    end
+    if Dash.center then pcall(dashSpin, dt) end
+    Dash.acc = Dash.acc + dt
+    if Dash.acc >= 0.5 then
+        Dash.acc = 0
+        if pDash.Visible then pcall(dashUpdate) end
+    end
+end))
+
+button(pDash, "atualizar boneco", function()
+    renderDashChar()
+    notify("boneco atualizado")
+end)
 
 -- ============================================================
 -- INPUT
