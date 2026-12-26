@@ -78,6 +78,8 @@ end
 -- ============================================================
 -- UI
 -- ============================================================
+local TweenService = game:GetService("TweenService")
+
 local Win = new("ScreenGui", {
     Name = "BrookHub",
     ResetOnSpawn = false,
@@ -89,68 +91,130 @@ if not pcall(function() Win.Parent = CoreGui end) then
     Win.Parent = LP:WaitForChild("PlayerGui")
 end
 
-local ACCENT = Color3.fromRGB(120, 90, 255)
-local BG     = Color3.fromRGB(18, 18, 24)
-local PANEL  = Color3.fromRGB(28, 28, 38)
-local TXT    = Color3.fromRGB(235, 235, 245)
-local MUTED  = Color3.fromRGB(150, 150, 170)
+local ACCENT = Color3.fromRGB(140, 100, 255)
+local ACCENT2 = Color3.fromRGB(80, 200, 255)
+local BG      = Color3.fromRGB(13, 13, 19)
+local PANEL   = Color3.fromRGB(24, 24, 34)
+local PANEL2  = Color3.fromRGB(31, 31, 44)
+local TXT     = Color3.fromRGB(240, 240, 250)
+local MUTED   = Color3.fromRGB(140, 140, 165)
+
+local function gradient(obj, c1, c2, rot)
+    local g = Instance.new("UIGradient")
+    g.Color = ColorSequence.new(c1, c2)
+    g.Rotation = rot or 0
+    g.Parent = obj
+    return g
+end
+
+local function corner(obj, r)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, r)
+    c.Parent = obj
+    return c
+end
 
 local Main = new("Frame", {
     Parent = Win,
-    Size = UDim2.new(0, 300, 0, 420),
+    Size = UDim2.new(0, 304, 0, 430),
     Position = UDim2.new(0, 15, 0, 50),
     BackgroundColor3 = BG,
     BorderSizePixel = 0,
     ClipsDescendants = true,
 })
-new("UICorner", {Parent = Main, CornerRadius = UDim.new(0, 10)})
-new("UIStroke", {Parent = Main, Color = ACCENT, Thickness = 1, Transparency = 0.55})
+
+-- soft glow behind
+local Glow = new("Frame", {
+    Parent = Win,
+    Size = UDim2.new(0, 320, 0, 446),
+    Position = UDim2.new(0, 7, 0, 42),
+    BackgroundColor3 = ACCENT,
+    BackgroundTransparency = 0.88,
+    BorderSizePixel = 0,
+    ZIndex = 0,
+})
+corner(Glow, 20)
+
+corner(Main, 14)
+Main.ZIndex = 2
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 1.2
+stroke.Transparency = 0.35
+stroke.Parent = Main
+gradient(stroke, ACCENT, ACCENT2, 45)
 
 local Header = new("Frame", {
     Parent = Main,
-    Size = UDim2.new(1, 0, 0, 34),
+    Size = UDim2.new(1, 0, 0, 40),
     BackgroundColor3 = PANEL,
     BorderSizePixel = 0,
     ZIndex = 5,
 })
-new("UICorner", {Parent = Header, CornerRadius = UDim.new(0, 10)})
+corner(Header, 14)
+gradient(Header, Color3.fromRGB(46, 32, 78), Color3.fromRGB(24, 24, 34), 90)
+
+local accentLine = new("Frame", {
+    Parent = Header,
+    Size = UDim2.new(1, 0, 0, 1.5),
+    Position = UDim2.new(0, 0, 1, -1.5),
+    BackgroundColor3 = ACCENT,
+    BorderSizePixel = 0,
+    ZIndex = 6,
+})
+gradient(accentLine, ACCENT, ACCENT2, 0)
 
 new("TextLabel", {
     Parent = Header,
-    Size = UDim2.new(1, -90, 1, 0),
-    Position = UDim2.new(0, 12, 0, 0),
+    Size = UDim2.new(1, -100, 0, 20),
+    Position = UDim2.new(0, 16, 0, 6),
     BackgroundTransparency = 1,
     Text = "brook hub",
     TextColor3 = TXT,
     TextXAlignment = Enum.TextXAlignment.Left,
     Font = Enum.Font.GothamBold,
-    TextSize = 14,
-    ZIndex = 5,
+    TextSize = 15,
+    ZIndex = 6,
+})
+
+new("TextLabel", {
+    Parent = Header,
+    Size = UDim2.new(1, -100, 0, 14),
+    Position = UDim2.new(0, 16, 0, 22),
+    BackgroundTransparency = 1,
+    Text = "brookhaven rp",
+    TextColor3 = MUTED,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Font = Enum.Font.Gotham,
+    TextSize = 9,
+    ZIndex = 6,
 })
 
 local MinBtn = new("TextButton", {
-    Parent = Header, Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -58, 0, 5),
-    BackgroundColor3 = Color3.fromRGB(40, 40, 54), Text = "-", TextColor3 = TXT,
-    TextSize = 16, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = 5,
+    Parent = Header, Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -60, 0, 8),
+    BackgroundColor3 = Color3.fromRGB(40, 40, 56), Text = "-", TextColor3 = TXT,
+    TextSize = 16, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = 6,
 })
-new("UICorner", {Parent = MinBtn, CornerRadius = UDim.new(0, 6)})
+corner(MinBtn, 7)
 
 local CloseBtn = new("TextButton", {
-    Parent = Header, Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -30, 0, 5),
-    BackgroundColor3 = Color3.fromRGB(60, 30, 40), Text = "x", TextColor3 = TXT,
-    TextSize = 14, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = 5,
+    Parent = Header, Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -32, 0, 8),
+    BackgroundColor3 = Color3.fromRGB(64, 32, 48), Text = "x", TextColor3 = TXT,
+    TextSize = 13, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = 6,
 })
-new("UICorner", {Parent = CloseBtn, CornerRadius = UDim.new(0, 6)})
+corner(CloseBtn, 7)
 
 local OpenBtn = new("TextButton", {
-    Parent = Win, Size = UDim2.new(0, 44, 0, 44), Position = UDim2.new(0, 15, 0, 50),
+    Parent = Win, Size = UDim2.new(0, 46, 0, 46), Position = UDim2.new(0, 15, 0, 50),
     BackgroundColor3 = ACCENT, Text = "B", TextColor3 = TXT,
-    Font = Enum.Font.GothamBold, TextSize = 18, BorderSizePixel = 0, Visible = false,
+    Font = Enum.Font.GothamBold, TextSize = 19, BorderSizePixel = 0, Visible = false,
+    ZIndex = 10,
 })
-new("UICorner", {Parent = OpenBtn, CornerRadius = UDim.new(1, 0)})
+corner(OpenBtn, 23)
+new("UIStroke", { Parent = OpenBtn, Color = ACCENT2, Thickness = 1.5, Transparency = 0.3 })
 
 local function showMenu(v)
     Main.Visible = v
+    Glow.Visible = v
     OpenBtn.Visible = not v
 end
 OpenBtn.MouseButton1Click:Connect(function() showMenu(true) end)
@@ -159,13 +223,14 @@ CloseBtn.MouseButton1Click:Connect(function() showMenu(false) end)
 
 -- drag
 do
-    local dragging, startInput, startPos
+    local dragging, startInput, startPos, glowPos
     Header.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
             startInput = input.Position
             startPos = Main.Position
+            glowPos = Glow.Position
             input.Changed:Connect(function()
                 if input.UserInputState == Enum.UserInputState.End then dragging = false end
             end)
@@ -180,16 +245,21 @@ do
                 startPos.X.Scale, startPos.X.Offset + d.X,
                 startPos.Y.Scale, startPos.Y.Offset + d.Y
             )
+            Glow.Position = UDim2.new(
+                glowPos.X.Scale, glowPos.X.Offset + d.X,
+                glowPos.Y.Scale, glowPos.Y.Offset + d.Y
+            )
         end
     end))
 end
 
--- tab bar
+-- tabs
 local TabBar = new("Frame", {
     Parent = Main,
-    Size = UDim2.new(1, -16, 0, 26),
-    Position = UDim2.new(0, 8, 0, 40),
+    Size = UDim2.new(1, -20, 0, 26),
+    Position = UDim2.new(0, 10, 0, 48),
     BackgroundTransparency = 1,
+    ZIndex = 5,
 })
 new("UIListLayout", {
     Parent = TabBar, FillDirection = Enum.FillDirection.Horizontal,
@@ -198,34 +268,38 @@ new("UIListLayout", {
 
 local Content = new("Frame", {
     Parent = Main,
-    Size = UDim2.new(1, -16, 1, -74),
-    Position = UDim2.new(0, 8, 0, 70),
+    Size = UDim2.new(1, -20, 1, -86),
+    Position = UDim2.new(0, 10, 0, 80),
     BackgroundTransparency = 1,
     ClipsDescendants = true,
+    ZIndex = 5,
 })
 
 local pages, activeTab = {}, nil
+local tabButtons = {}
 
 local function makeTab(name)
     local btn = new("TextButton", {
         Parent = TabBar, Size = UDim2.new(0, 43, 1, 0), BackgroundColor3 = PANEL,
         Text = name, TextColor3 = MUTED, Font = Enum.Font.GothamMedium,
-        TextSize = 10, BorderSizePixel = 0,
+        TextSize = 10, BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 5,
     })
-    new("UICorner", {Parent = btn, CornerRadius = UDim.new(0, 6)})
+    corner(btn, 8)
+    tabButtons[name] = btn
 
     local page = new("ScrollingFrame", {
         Parent = Content,
         Size = UDim2.new(1, 0, 1, 0),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        ScrollBarThickness = 4,
+        ScrollBarThickness = 3,
         ScrollBarImageColor3 = ACCENT,
-        ScrollBarImageTransparency = 0.2,
+        ScrollBarImageTransparency = 0.25,
         CanvasSize = UDim2.new(0, 0, 0, 600),
         ScrollingDirection = Enum.ScrollingDirection.Y,
         ScrollingEnabled = true,
         Visible = false,
+        ZIndex = 5,
     })
     local layout = new("UIListLayout", {
         Parent = page, Padding = UDim.new(0, 5),
@@ -243,10 +317,16 @@ local function makeTab(name)
 
     btn.MouseButton1Click:Connect(function()
         for n, p in next, pages do p.Visible = (n == name) end
-        for _, b in next, TabBar:GetChildren() do
-            if b:IsA("TextButton") then
-                b.TextColor3 = (b == btn) and TXT or MUTED
-                b.BackgroundColor3 = (b == btn) and ACCENT or PANEL
+        for n, b in next, tabButtons do
+            if n == name then
+                b.TextColor3 = TXT
+                b.BackgroundColor3 = ACCENT
+                if not b:FindFirstChild("UIGradient") then gradient(b, ACCENT, Color3.fromRGB(96, 64, 210), 0) end
+            else
+                b.TextColor3 = MUTED
+                b.BackgroundColor3 = PANEL
+                local g = b:FindFirstChild("UIGradient")
+                if g then g:Destroy() end
             end
         end
         activeTab = name
@@ -257,54 +337,75 @@ local function makeTab(name)
         page.Visible = true
         btn.TextColor3 = TXT
         btn.BackgroundColor3 = ACCENT
+        gradient(btn, ACCENT, Color3.fromRGB(96, 64, 210), 0)
     end
     return page
 end
 
 local function section(parent, title)
-    return new("TextLabel", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
-        Text = title:upper(), TextColor3 = ACCENT,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        Font = Enum.Font.GothamBold, TextSize = 10,
+    local holder = new("Frame", {
+        Parent = parent, Size = UDim2.new(1, 0, 0, 20),
+        BackgroundTransparency = 1, ZIndex = 5,
     })
+    new("Frame", {
+        Parent = holder, Size = UDim2.new(0, 3, 0, 10), Position = UDim2.new(0, 0, 0, 5),
+        BackgroundColor3 = ACCENT, BorderSizePixel = 0, ZIndex = 5,
+    })
+    new("TextLabel", {
+        Parent = holder, Size = UDim2.new(1, -10, 1, 0), Position = UDim2.new(0, 9, 0, 0),
+        BackgroundTransparency = 1, Text = title:upper(), TextColor3 = ACCENT,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Font = Enum.Font.GothamBold, TextSize = 10, ZIndex = 5,
+    })
+    return holder
 end
 
 local function toggle(parent, label, default, callback)
     local row = new("TextButton", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = PANEL,
-        Text = "", BorderSizePixel = 0, AutoButtonColor = false,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = PANEL,
+        Text = "", BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 5,
     })
-    new("UICorner", {Parent = row, CornerRadius = UDim.new(0, 6)})
+    corner(row, 8)
+    new("UIStroke", { Parent = row, Color = Color3.fromRGB(48, 48, 66), Thickness = 1, Transparency = 0.6 })
+
     new("TextLabel", {
-        Parent = row, Size = UDim2.new(1, -58, 1, 0), Position = UDim2.new(0, 10, 0, 0),
+        Parent = row, Size = UDim2.new(1, -60, 1, 0), Position = UDim2.new(0, 12, 0, 0),
         BackgroundTransparency = 1, Text = label, TextColor3 = TXT,
         TextXAlignment = Enum.TextXAlignment.Left,
-        Font = Enum.Font.Gotham, TextSize = 11,
+        Font = Enum.Font.Gotham, TextSize = 11, ZIndex = 5,
     })
+
     local pill = new("Frame", {
-        Parent = row, Size = UDim2.new(0, 32, 0, 17),
-        Position = UDim2.new(1, -42, 0.5, -8),
-        BackgroundColor3 = Color3.fromRGB(50, 50, 62), BorderSizePixel = 0,
+        Parent = row, Size = UDim2.new(0, 34, 0, 18),
+        Position = UDim2.new(1, -46, 0.5, -9),
+        BackgroundColor3 = Color3.fromRGB(44, 44, 60), BorderSizePixel = 0, ZIndex = 5,
     })
-    new("UICorner", {Parent = pill, CornerRadius = UDim.new(1, 0)})
+    corner(pill, 9)
+
     local dot = new("Frame", {
-        Parent = pill, Size = UDim2.new(0, 13, 0, 13),
-        Position = UDim2.new(0, 2, 0.5, -6),
-        BackgroundColor3 = TXT, BorderSizePixel = 0,
+        Parent = pill, Size = UDim2.new(0, 14, 0, 14),
+        Position = UDim2.new(0, 2, 0.5, -7),
+        BackgroundColor3 = Color3.fromRGB(150, 150, 175), BorderSizePixel = 0, ZIndex = 6,
     })
-    new("UICorner", {Parent = dot, CornerRadius = UDim.new(1, 0)})
+    corner(dot, 7)
 
     local state = default and true or false
-    local function render()
-        pill.BackgroundColor3 = state and ACCENT or Color3.fromRGB(50, 50, 62)
-        dot.Position = state and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 2, 0.5, -6)
+    local function render(animate)
+        local targetPos = state and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
+        local targetCol = state and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(150, 150, 175)
+        pill.BackgroundColor3 = state and ACCENT or Color3.fromRGB(44, 44, 60)
+        if animate then
+            TweenService:Create(dot, TweenInfo.new(0.15, Enum.EasingStyle.Quad), { Position = targetPos, BackgroundColor3 = targetCol }):Play()
+        else
+            dot.Position = targetPos
+            dot.BackgroundColor3 = targetCol
+        end
     end
-    render()
+    render(false)
 
     row.MouseButton1Click:Connect(function()
         state = not state
-        render()
+        render(true)
         callback(state)
     end)
     return row
@@ -312,39 +413,53 @@ end
 
 local function slider(parent, label, min, max, default, callback)
     local row = new("Frame", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 46),
-        BackgroundColor3 = PANEL, BorderSizePixel = 0,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 48),
+        BackgroundColor3 = PANEL, BorderSizePixel = 0, ZIndex = 5,
     })
-    new("UICorner", {Parent = row, CornerRadius = UDim.new(0, 6)})
+    corner(row, 8)
+    new("UIStroke", { Parent = row, Color = Color3.fromRGB(48, 48, 66), Thickness = 1, Transparency = 0.6 })
 
     local valLbl = new("TextLabel", {
-        Parent = row, Size = UDim2.new(0, 70, 0, 20), Position = UDim2.new(1, -78, 0, 4),
+        Parent = row, Size = UDim2.new(0, 60, 0, 20), Position = UDim2.new(1, -72, 0, 5),
         BackgroundTransparency = 1, Text = tostring(default), TextColor3 = ACCENT,
         TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold, TextSize = 11,
+        ZIndex = 5,
     })
     new("TextLabel", {
-        Parent = row, Size = UDim2.new(1, -90, 0, 20), Position = UDim2.new(0, 10, 0, 4),
+        Parent = row, Size = UDim2.new(1, -90, 0, 20), Position = UDim2.new(0, 12, 0, 5),
         BackgroundTransparency = 1, Text = label, TextColor3 = TXT,
         TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.Gotham, TextSize = 11,
+        ZIndex = 5,
     })
 
     local hit = new("Frame", {
-        Parent = row, Size = UDim2.new(1, -20, 0, 18), Position = UDim2.new(0, 10, 0, 24),
-        BackgroundTransparency = 1, BorderSizePixel = 0,
+        Parent = row, Size = UDim2.new(1, -24, 0, 20), Position = UDim2.new(0, 12, 0, 24),
+        BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 5,
     })
     local bar = new("Frame", {
         Parent = hit, Size = UDim2.new(1, 0, 0, 6), Position = UDim2.new(0, 0, 0.5, -3),
-        BackgroundColor3 = Color3.fromRGB(50, 50, 62), BorderSizePixel = 0,
+        BackgroundColor3 = Color3.fromRGB(44, 44, 60), BorderSizePixel = 0, ZIndex = 5,
     })
-    new("UICorner", {Parent = bar, CornerRadius = UDim.new(1, 0)})
+    corner(bar, 3)
+
     local fill = new("Frame", {
-        Parent = bar, Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = ACCENT, BorderSizePixel = 0,
+        Parent = bar, Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = ACCENT,
+        BorderSizePixel = 0, ZIndex = 6,
     })
-    new("UICorner", {Parent = fill, CornerRadius = UDim.new(1, 0)})
+    corner(fill, 3)
+    gradient(fill, ACCENT, ACCENT2, 0)
+
+    local knob = new("Frame", {
+        Parent = bar, Size = UDim2.new(0, 12, 0, 12), Position = UDim2.new(0, -6, 0.5, -6),
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255), BorderSizePixel = 0, ZIndex = 7,
+    })
+    corner(knob, 6)
 
     local function set(v)
         v = math.clamp(v, min, max)
-        fill.Size = UDim2.new((v - min) / (max - min), 0, 1, 0)
+        local a = (v - min) / (max - min)
+        fill.Size = UDim2.new(a, 0, 1, 0)
+        knob.Position = UDim2.new(a, -6, 0.5, -6)
         valLbl.Text = tostring(math.floor(v * 10 + 0.5) / 10)
         callback(v)
     end
@@ -379,21 +494,30 @@ end
 
 local function button(parent, label, callback)
     local b = new("TextButton", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = PANEL,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = PANEL2,
         Text = label, TextColor3 = TXT, Font = Enum.Font.GothamMedium,
-        TextSize = 11, BorderSizePixel = 0,
+        TextSize = 11, BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 5,
     })
-    new("UICorner", {Parent = b, CornerRadius = UDim.new(0, 6)})
-    b.MouseButton1Click:Connect(callback)
+    corner(b, 8)
+    new("UIStroke", { Parent = b, Color = ACCENT, Thickness = 1, Transparency = 0.55 })
+
+    b.MouseEnter:Connect(function() b.BackgroundColor3 = Color3.fromRGB(40, 40, 58) end)
+    b.MouseLeave:Connect(function() b.BackgroundColor3 = PANEL2 end)
+    b.MouseButton1Click:Connect(function()
+        b.BackgroundColor3 = PANEL2
+        callback()
+    end)
     return b
 end
 
 local function hint(parent, text)
-    return new("TextLabel", {
+    local lbl = new("TextLabel", {
         Parent = parent, Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1,
         Text = text, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left,
-        Font = Enum.Font.Gotham, TextSize = 10, TextWrapped = true,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        Font = Enum.Font.Gotham, TextSize = 9, TextWrapped = true, ZIndex = 5,
     })
+    return lbl
 end
 
 -- ============================================================
@@ -1201,17 +1325,32 @@ end)
 button(pTp, "clear waypoints", function() waypoints = {} end)
 
 -- ============================================================
--- TROLL / ACOES  (tudo que replica)
+-- TROLL / ACOES
 -- ============================================================
+local unpackFn = table.unpack or unpack
+
 local selected = nil
 local trollRows = {}
 
 local selLbl = new("TextLabel", {
-    Parent = pTroll, Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1,
+    Parent = pTroll, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
     Text = "alvo: nenhum", TextColor3 = MUTED,
     TextXAlignment = Enum.TextXAlignment.Left,
-    Font = Enum.Font.GothamBold, TextSize = 11,
+    Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 5,
 })
+
+local statusLbl = new("TextLabel", {
+    Parent = pTroll, Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = PANEL,
+    BorderSizePixel = 0, Text = "> pronto", TextColor3 = ACCENT,
+    TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center,
+    Font = Enum.Font.Code, TextSize = 9, TextWrapped = true, ZIndex = 5,
+})
+corner(statusLbl, 6)
+new("UIPadding", { Parent = statusLbl, PaddingLeft = UDim.new(0, 8) })
+
+local function setStatus(msg)
+    statusLbl.Text = "> " .. msg
+end
 
 local function paintRows()
     for plr, row in next, trollRows do
@@ -1239,7 +1378,7 @@ local listFrame
 local function buildTrollList()
     if listFrame then listFrame:Destroy() end
     trollRows = {}
-    listFrame = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1 })
+    listFrame = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ZIndex = 5 })
     new("UIListLayout", { Parent = listFrame, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
 
     local sorted = {}
@@ -1255,14 +1394,15 @@ local function buildTrollList()
             Parent = listFrame, Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = PANEL,
             Text = "  " .. p.Name, TextColor3 = TXT,
             TextXAlignment = Enum.TextXAlignment.Left,
-            Font = Enum.Font.Gotham, TextSize = 11, BorderSizePixel = 0,
+            Font = Enum.Font.Gotham, TextSize = 11, BorderSizePixel = 0, ZIndex = 5,
         })
-        new("UICorner", { Parent = row, CornerRadius = UDim.new(0, 5) })
+        corner(row, 6)
         row.MouseButton1Click:Connect(function() selectPlayer(p) end)
         trollRows[p] = row
     end
     listFrame.Size = UDim2.new(1, 0, 0, i * 31)
     paintRows()
+    setStatus(#sorted .. " players na lista")
 end
 
 button(pTroll, "carregar / atualizar lista", buildTrollList)
@@ -1275,7 +1415,7 @@ end
 
 section(pTroll, "acoes")
 
-local gridTroll = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 150), BackgroundTransparency = 1 })
+local gridTroll = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 150), BackgroundTransparency = 1, ZIndex = 5 })
 new("UIGridLayout", {
     Parent = gridTroll,
     CellSize = UDim2.new(0, 128, 0, 30),
@@ -1285,54 +1425,83 @@ new("UIGridLayout", {
 
 local function actBtn(label, fn)
     local b = new("TextButton", {
-        Parent = gridTroll, BackgroundColor3 = PANEL, Text = label, TextColor3 = TXT,
+        Parent = gridTroll, BackgroundColor3 = PANEL2, Text = label, TextColor3 = TXT,
         Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0,
+        AutoButtonColor = false, ZIndex = 5,
     })
-    new("UICorner", { Parent = b, CornerRadius = UDim.new(0, 6) })
-    b.MouseButton1Click:Connect(fn)
+    corner(b, 7)
+    new("UIStroke", { Parent = b, Color = ACCENT, Thickness = 1, Transparency = 0.7 })
+    b.MouseButton1Click:Connect(function()
+        if not selected then setStatus("seleciona um player primeiro") return end
+        local ok, err = pcall(fn)
+        if not ok then setStatus("erro: " .. tostring(err)) end
+    end)
     return b
 end
 
 actBtn("tp pra ele", function()
     local _, tr = tgtRoot()
-    if tr then tpTo(tr.CFrame * CFrame.new(0, 0, 3)) end
+    if not tr then setStatus("tp: alvo sem root") return end
+    tpTo(tr.CFrame * CFrame.new(0, 0, 3))
+    setStatus("tp: fui pro " .. selected.Name)
 end)
 
 actBtn("seguir", function()
     S.FollowTarget = selected
     S.OrbitTarget = nil
+    setStatus("seguindo " .. selected.Name)
 end)
 
 actBtn("orbitar", function()
     S.OrbitTarget = selected
     S.FollowTarget = nil
+    setStatus("orbitando " .. selected.Name)
 end)
 
 actBtn("parar de seguir", function()
     S.FollowTarget = nil
     S.OrbitTarget = nil
+    setStatus("parei")
 end)
 
 actBtn("fling (ram)", function()
     local _, tr = tgtRoot()
     local myRoot = rootOf(LP)
-    if not (tr and myRoot) then return end
-    myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.4)
-    for _ = 1, 12 do
-        myRoot.AssemblyAngularVelocity = Vector3.new(3e4, 3e4, 3e4)
+    local myChar = getChar()
+    if not (tr and myRoot) then setStatus("fling: sem root") return end
+
+    for _, d in next, myChar:GetDescendants() do
+        if d:IsA("BasePart") then d.CanCollide = true end
+    end
+
+    myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 0.6)
+    for _ = 1, 25 do
+        myRoot.AssemblyAngularVelocity = Vector3.new(5e4, 5e4, 5e4)
+        myRoot.AssemblyLinearVelocity = Vector3.new(
+            math.random(-60, 60), 12, math.random(-60, 60)
+        )
         RunService.Heartbeat:Wait()
     end
     myRoot.AssemblyAngularVelocity = Vector3.zero
+    setStatus("fling: ram aplicado em " .. selected.Name)
 end)
 
 actBtn("jogar pro alto", function()
     local _, tr = tgtRoot()
     local myRoot = rootOf(LP)
-    if not (tr and myRoot) then return end
-    myRoot.CFrame = tr.CFrame * CFrame.new(0, -3.2, 0)
-    myRoot.AssemblyAngularVelocity = Vector3.new(2e4, 2e4, 2e4)
-    RunService.Heartbeat:Wait()
+    local myChar = getChar()
+    if not (tr and myRoot) then setStatus("alto: sem root") return end
+    for _, d in next, myChar:GetDescendants() do
+        if d:IsA("BasePart") then d.CanCollide = true end
+    end
+    myRoot.CFrame = tr.CFrame * CFrame.new(0, -3.4, 0)
+    for _ = 1, 18 do
+        myRoot.AssemblyAngularVelocity = Vector3.new(4e4, 4e4, 4e4)
+        myRoot.AssemblyLinearVelocity = Vector3.new(0, 90, 0)
+        RunService.Heartbeat:Wait()
+    end
     myRoot.AssemblyAngularVelocity = Vector3.zero
+    setStatus("alto: impulso aplicado")
 end)
 
 actBtn("fling aura", function()
@@ -1348,26 +1517,74 @@ actBtn("fling aura", function()
         end
     end
     for _, tr in next, targets do
-        myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.2)
-        for _ = 1, 6 do
-            myRoot.AssemblyAngularVelocity = Vector3.new(3e4, 3e4, 3e4)
+        myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.0)
+        for _ = 1, 8 do
+            myRoot.AssemblyAngularVelocity = Vector3.new(5e4, 5e4, 5e4)
             RunService.Heartbeat:Wait()
         end
         myRoot.AssemblyAngularVelocity = Vector3.zero
     end
+    setStatus("aura: " .. #targets .. " players no raio")
 end)
 
 actBtn("copiar aparencia", function()
+    local myChar = getChar()
+    local tChar = selected and selected.Character
     local myHum = getHum()
-    local tHum = selected and selected.Character and selected.Character:FindFirstChildOfClass("Humanoid")
-    if not (myHum and tHum) then return end
-    local ok, desc = pcall(function() return tHum:GetAppliedDescription() end)
-    if ok and desc then pcall(function() myHum:ApplyDescription(desc) end) end
+    local tHum = tChar and tChar:FindFirstChildOfClass("Humanoid")
+    if not (myChar and tChar and myHum and tHum) then
+        setStatus("aparencia: faltou char/humanoid")
+        return
+    end
+
+    local ok = false
+    pcall(function()
+        local desc = tHum:GetAppliedDescription()
+        myHum:ApplyDescription(desc)
+        ok = true
+    end)
+
+    if not ok then
+        pcall(function()
+            for _, cls in next, { "Shirt", "Pants" } do
+                local src = tChar:FindFirstChildOfClass(cls)
+                local dst = myChar:FindFirstChildOfClass(cls)
+                if src then
+                    if not dst then
+                        dst = Instance.new(cls)
+                        dst.Parent = myChar
+                    end
+                    if cls == "Shirt" then
+                        dst.ShirtTemplate = src.ShirtTemplate
+                    else
+                        dst.PantsTemplate = src.PantsTemplate
+                    end
+                end
+            end
+            local srcBC = tChar:FindFirstChildOfClass("BodyColors")
+            local dstBC = myChar:FindFirstChildOfClass("BodyColors")
+            if srcBC and dstBC then
+                for _, p in next, {
+                    "HeadColor", "TorsoColor", "LeftArmColor",
+                    "RightArmColor", "LeftLegColor", "RightLegColor",
+                } do
+                    dstBC[p] = srcBC[p]
+                end
+            end
+            for _, d in next, tChar:GetDescendants() do
+                if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+                    local mine = myChar:FindFirstChild(d.Name)
+                    if mine and mine:IsA("BasePart") then mine.Color = d.Color end
+                end
+            end
+        end)
+    end
+    setStatus(ok and "aparencia: description aplicada" or "aparencia: fallback roupa/cor")
 end)
 
 section(pTroll, "carregar player")
 
-local gridCarry = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1 })
+local gridCarry = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1, ZIndex = 5 })
 new("UIGridLayout", {
     Parent = gridCarry,
     CellSize = UDim2.new(0, 128, 0, 30),
@@ -1377,16 +1594,21 @@ new("UIGridLayout", {
 
 local function carryBtn(label, fn)
     local b = new("TextButton", {
-        Parent = gridCarry, BackgroundColor3 = PANEL, Text = label, TextColor3 = TXT,
+        Parent = gridCarry, BackgroundColor3 = PANEL2, Text = label, TextColor3 = TXT,
         Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0,
+        AutoButtonColor = false, ZIndex = 5,
     })
-    new("UICorner", { Parent = b, CornerRadius = UDim.new(0, 6) })
-    b.MouseButton1Click:Connect(fn)
+    corner(b, 7)
+    new("UIStroke", { Parent = b, Color = ACCENT2, Thickness = 1, Transparency = 0.6 })
+    b.MouseButton1Click:Connect(function()
+        local ok, err = pcall(fn)
+        if not ok then setStatus("erro: " .. tostring(err)) end
+    end)
     return b
 end
 
-local CARRY_WORDS  = { "carry", "pick", "grab", "hold", "lift", "pickup" }
-local RELEASE_WORDS = { "drop", "release", "putdown", "letgo", "throw" }
+local CARRY_WORDS   = { "carry", "pick", "grab", "hold", "lift", "pickup", "piggy" }
+local RELEASE_WORDS = { "drop", "release", "putdown", "letgo", "throw", "uncarry" }
 
 local function nameHas(name, words)
     local n = name:lower()
@@ -1422,9 +1644,10 @@ local function carryRemotes()
     if remoteCache then return remoteCache end
     remoteCache = {}
     for _, d in next, game:GetDescendants() do
-        if (d:IsA("RemoteEvent") or d:IsA("RemoteFunction"))
-            and (nameHas(d.Name, CARRY_WORDS) or nameHas(d.Name, RELEASE_WORDS)) then
-            table.insert(remoteCache, d)
+        if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
+            if nameHas(d.Name, CARRY_WORDS) or nameHas(d.Name, RELEASE_WORDS) then
+                table.insert(remoteCache, d)
+            end
         end
     end
     return remoteCache
@@ -1448,23 +1671,48 @@ local function isCarrying(plr)
     return false
 end
 
-local function attemptCarry(plr)
-    local myRoot = rootOf(LP)
-    local tr = rootOf(plr)
-    if not (myRoot and tr) then return end
+-- captura do remote real (feita uma vez, vale pra sempre)
+local function getCapture()
+    return genv().BrookCapture
+end
 
-    if (myRoot.Position - tr.Position).Magnitude > 6 then
-        myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.8)
-        RunService.Heartbeat:Wait()
+local function remapArg(a, plr)
+    if typeof(a) == "Instance" then
+        if a:IsA("Player") then return plr end
+        if a:IsA("Model") and a:FindFirstChildOfClass("Humanoid") then
+            return plr.Character
+        end
+        if a:IsA("BasePart") then
+            local model = a:FindFirstAncestorOfClass("Model")
+            if model and model:FindFirstChildOfClass("Humanoid") then
+                local c = plr.Character
+                return c and (c:FindFirstChild(a.Name) or c) or a
+            end
+        end
+        return a
     end
+    return a
+end
 
-    local p = findPrompt(plr.Character, CARRY_WORDS)
-    if p then
-        firePrompt(p)
-        return
-    end
+local function replayCapture(plr)
+    local cap = getCapture()
+    if not cap or not cap.remote or not cap.remote.Parent then return false end
+    local out = {}
+    for i, a in next, cap.args do out[i] = remapArg(a, plr) end
+    pcall(function()
+        if cap.remote:IsA("RemoteEvent") then
+            cap.remote:FireServer(unpackFn(out))
+        else
+            cap.remote:InvokeServer(unpackFn(out))
+        end
+    end)
+    return true
+end
 
+local function fireCarryRemotes(plr)
+    local n = 0
     for _, r in next, carryRemotes() do
+        n = n + 1
         pcall(function()
             if r:IsA("RemoteEvent") then
                 r:FireServer(plr)
@@ -1475,29 +1723,60 @@ local function attemptCarry(plr)
             end
         end)
     end
+    return n
+end
+
+local function attemptCarry(plr)
+    local myRoot = rootOf(LP)
+    local tr = rootOf(plr)
+    if not (myRoot and tr) then
+        setStatus("carry: alvo sem root")
+        return
+    end
+
+    if (myRoot.Position - tr.Position).Magnitude > 7 then
+        myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.8)
+        RunService.Heartbeat:Wait()
+    end
+
+    local p = findPrompt(plr.Character, CARRY_WORDS)
+    if p then
+        firePrompt(p)
+        setStatus("carry: prompt '" .. p.Name .. "' disparado")
+        return
+    end
+
+    if replayCapture(plr) then
+        setStatus("carry: replay do remote capturado")
+        return
+    end
+
+    local n = fireCarryRemotes(plr)
+    setStatus("carry: sem prompt, " .. n .. " remotes tentados")
 end
 
 local function releaseCarry()
     local target = carryTarget
     carryTarget = nil
-
     local p = findPrompt(getChar(), RELEASE_WORDS)
     if p then firePrompt(p) end
-
+    local cap = getCapture()
+    if cap and cap.release then
+        pcall(function() cap.release:FireServer(target) end)
+    end
     for _, r in next, carryRemotes() do
         pcall(function()
             if r:IsA("RemoteEvent") then
                 r:FireServer(target)
                 r:FireServer()
-            else
-                r:InvokeServer(target)
             end
         end)
     end
+    setStatus("carry: soltei")
 end
 
 carryBtn("CARREGAR", function()
-    if not selected then return end
+    if not selected then setStatus("seleciona um player") return end
     carryTarget = selected
     attemptCarry(selected)
 end)
@@ -1506,9 +1785,56 @@ carryBtn("SOLTAR", function()
     releaseCarry()
 end)
 
+section(pTroll, "captura de remote")
+hint(pTroll, "1. liga o sniffer\n2. pega alguem no colo na mao, do jeito normal\n3. toca CAPTURAR\n4. agora o CARREGAR usa esse remote em qualquer player")
+
+local gridCap = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 68), BackgroundTransparency = 1, ZIndex = 5 })
+new("UIGridLayout", {
+    Parent = gridCap,
+    CellSize = UDim2.new(0, 128, 0, 30),
+    CellPadding = UDim2.new(0, 4, 0, 4),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+})
+
+local function capBtn(label, fn)
+    local b = new("TextButton", {
+        Parent = gridCap, BackgroundColor3 = PANEL2, Text = label, TextColor3 = TXT,
+        Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0,
+        AutoButtonColor = false, ZIndex = 5,
+    })
+    corner(b, 7)
+    new("UIStroke", { Parent = b, Color = ACCENT, Thickness = 1, Transparency = 0.6 })
+    b.MouseButton1Click:Connect(fn)
+    return b
+end
+
+capBtn("CAPTURAR", function()
+    local lc = genv().BrookLastRemote
+    if not lc or not lc.remote then
+        setStatus("captura: nada no log ainda")
+        return
+    end
+    genv().BrookCapture = { remote = lc.remote, args = lc.args }
+    setStatus("capturado: " .. lc.remote.Name)
+end)
+
+capBtn("replay no alvo", function()
+    if not selected then setStatus("seleciona um player") return end
+    if replayCapture(selected) then
+        setStatus("replay enviado")
+    else
+        setStatus("captura: nada salvo")
+    end
+end)
+
+capBtn("limpar captura", function()
+    genv().BrookCapture = nil
+    setStatus("captura limpa")
+end)
+
 section(pTroll, "self")
 
-local gridSelf = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 146), BackgroundTransparency = 1 })
+local gridSelf = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 110), BackgroundTransparency = 1, ZIndex = 5 })
 new("UIGridLayout", {
     Parent = gridSelf,
     CellSize = UDim2.new(0, 128, 0, 30),
@@ -1518,10 +1844,12 @@ new("UIGridLayout", {
 
 local function selfBtn(label, fn)
     local b = new("TextButton", {
-        Parent = gridSelf, BackgroundColor3 = PANEL, Text = label, TextColor3 = TXT,
+        Parent = gridSelf, BackgroundColor3 = PANEL2, Text = label, TextColor3 = TXT,
         Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0,
+        AutoButtonColor = false, ZIndex = 5,
     })
-    new("UICorner", { Parent = b, CornerRadius = UDim.new(0, 6) })
+    corner(b, 7)
+    new("UIStroke", { Parent = b, Color = ACCENT, Thickness = 1, Transparency = 0.6 })
     b.MouseButton1Click:Connect(fn)
     return b
 end
@@ -1569,58 +1897,70 @@ selfBtn("ghost ON", function()
     if hum then S._nd, S._hd = hum.NameDisplayDistance, hum.HealthDisplayDistance end
     ghostCache = {}
     S.Ghost = true
+    setStatus("ghost ligado")
 end)
 
 selfBtn("ghost OFF", function()
     S.Ghost = false
     clearGhost()
+    setStatus("ghost desligado")
 end)
 
 selfBtn("spectate", function()
-    local cam = workspace.CurrentCamera
-    local tHum = selected and selected.Character and selected.Character:FindFirstChildOfClass("Humanoid")
+    if not selected then setStatus("seleciona um player") return end
+    local tHum = selected.Character and selected.Character:FindFirstChildOfClass("Humanoid")
     if tHum then
-        cam.CameraSubject = tHum
-        cam.CameraType = Enum.CameraType.Custom
+        workspace.CurrentCamera.CameraSubject = tHum
+        workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+        setStatus("camera em " .. selected.Name)
+    else
+        setStatus("spectate: alvo sem humanoid")
     end
 end)
 
 selfBtn("camera voltar", function()
     local myHum = getHum()
     if myHum then workspace.CurrentCamera.CameraSubject = myHum end
+    setStatus("camera de volta")
 end)
 
 section(pTroll, "ajuste")
 slider(pTroll, "aura alcance", 5, 100, 25, function(v) S.AuraRadius = v end)
 
 section(pTroll, "sniffer de remote")
-hint(pTroll, "liga o sniffer, faz a acao manualmente no jogo\n(ex: pegar alguem no colo) e o nome do remote\naparece aqui embaixo.")
 
 local logLbl = new("TextLabel", {
-    Parent = pTroll, Size = UDim2.new(1, 0, 0, 130), BackgroundColor3 = PANEL,
+    Parent = pTroll, Size = UDim2.new(1, 0, 0, 120), BackgroundColor3 = PANEL,
     BorderSizePixel = 0, Text = "(vazio)", TextColor3 = MUTED,
     TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
-    Font = Enum.Font.Code, TextSize = 9, TextWrapped = true,
+    Font = Enum.Font.Code, TextSize = 9, TextWrapped = true, ZIndex = 5,
 })
-new("UICorner", { Parent = logLbl, CornerRadius = UDim.new(0, 6) })
+corner(logLbl, 6)
 new("UIPadding", { Parent = logLbl, PaddingLeft = UDim.new(0, 6), PaddingTop = UDim.new(0, 4) })
 
 local remoteLog = {}
 local snifferOn = false
+local logAcc = 0
 
-selfBtn("sniffer ON", function()
-    snifferOn = true
-end)
-selfBtn("sniffer OFF", function()
-    snifferOn = false
-end)
-selfBtn("limpar log", function()
-    remoteLog = {}
-    logLbl.Text = "(vazio)"
-end)
-selfBtn("reset cache remotes", function()
-    remoteCache = nil
-end)
+local gridSnif = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 68), BackgroundTransparency = 1, ZIndex = 5 })
+new("UIGridLayout", {
+    Parent = gridSnif,
+    CellSize = UDim2.new(0, 128, 0, 30),
+    CellPadding = UDim2.new(0, 4, 0, 4),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+})
+
+local function snifBtn(label, fn)
+    local b = new("TextButton", {
+        Parent = gridSnif, BackgroundColor3 = PANEL2, Text = label, TextColor3 = TXT,
+        Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0,
+        AutoButtonColor = false, ZIndex = 5,
+    })
+    corner(b, 7)
+    new("UIStroke", { Parent = b, Color = ACCENT2, Thickness = 1, Transparency = 0.6 })
+    b.MouseButton1Click:Connect(fn)
+    return b
+end
 
 local function renderLog()
     if #remoteLog == 0 then
@@ -1628,11 +1968,28 @@ local function renderLog()
         return
     end
     local out = {}
-    for i = 1, math.min(#remoteLog, 12) do
+    for i = 1, math.min(#remoteLog, 10) do
         out[i] = remoteLog[i]
     end
     logLbl.Text = table.concat(out, "\n")
 end
+
+snifBtn("sniffer ON", function()
+    snifferOn = true
+    setStatus("sniffer ligado")
+end)
+snifBtn("sniffer OFF", function()
+    snifferOn = false
+    setStatus("sniffer desligado")
+end)
+snifBtn("limpar log", function()
+    remoteLog = {}
+    logLbl.Text = "(vazio)"
+end)
+snifBtn("reset remotes", function()
+    remoteCache = nil
+    setStatus("cache de remotes limpo")
+end)
 
 local snifferReady = false
 do
@@ -1646,13 +2003,15 @@ do
             local method = getNamecall()
             if snifferOn and (method == "FireServer" or method == "InvokeServer") then
                 local args = { ... }
+                genv().BrookLastRemote = { remote = self, args = args }
+
                 local shown = {}
                 for i = 1, math.min(#args, 2) do
                     shown[i] = tostring(args[i])
                 end
                 table.insert(remoteLog, 1,
-                    self.Name .. " [" .. method .. "] " .. table.concat(shown, ", "))
-                if #remoteLog > 30 then table.remove(remoteLog) end
+                    self.Name .. " " .. table.concat(shown, ", "))
+                if #remoteLog > 24 then table.remove(remoteLog) end
             end
             return old(self, ...)
         end)
@@ -1661,8 +2020,9 @@ do
 end
 
 hint(pTroll, snifferReady
-    and "sniffer ativo: hook em __namecall instalado."
-    or "sniffer indisponivel nesse executor (sem hookmetamethod).")
+    and "sniffer pronto (hook __namecall)."
+    or "executor sem hookmetamethod — sniffer indisponivel.")
+
 
 -- ============================================================
 -- INPUT
@@ -1717,6 +2077,14 @@ track(RunService.Heartbeat:Connect(function(dt)
 
     if S.Noclip then applyNoclip() end
     if S.Ghost then applyGhost() end
+
+    if snifferOn then
+        logAcc = logAcc + dt
+        if logAcc >= 0.5 then
+            logAcc = 0
+            pcall(renderLog)
+        end
+    end
 
     -- carry: re-grab se escapou
     if carryTarget then
