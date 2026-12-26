@@ -73,7 +73,25 @@ end
 -- ============================================================
 -- UI
 -- ============================================================
-local function new(class, props)
+local Rayfield, MODE
+do
+    local okLoad, lib = pcall(function()
+        return loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
+    end)
+    if okLoad and lib and lib.CreateWindow then
+        Rayfield = lib
+        MODE = "rayfield"
+    else
+        MODE = "custom"
+    end
+end
+
+local new, showMenu, notify, textbox, corner
+local makeTab, section, toggle, slider, button, hint
+local ACCENT, ACCENT2, BG, PANEL, PANEL2, TXT, MUTED
+
+if MODE == "custom" then
+function new(class, props)
     local o = Instance.new(class)
     for k, v in next, props do
         if k ~= "Parent" then o[k] = v end
@@ -93,8 +111,8 @@ if not pcall(function() Win.Parent = CoreGui end) then
     Win.Parent = LP:WaitForChild("PlayerGui")
 end
 
-local ACCENT = Color3.fromRGB(120, 90, 255)
-local BG     = Color3.fromRGB(18, 18, 24)
+ACCENT = Color3.fromRGB(120, 90, 255)
+BG     = Color3.fromRGB(18, 18, 24)
 local PANEL  = Color3.fromRGB(28, 28, 38)
 local TXT    = Color3.fromRGB(235, 235, 245)
 local MUTED  = Color3.fromRGB(150, 150, 170)
@@ -153,7 +171,7 @@ local OpenBtn = new("TextButton", {
 })
 new("UICorner", {Parent = OpenBtn, CornerRadius = UDim.new(1, 0)})
 
-local function showMenu(v)
+function showMenu(v)
     Main.Visible = v
     OpenBtn.Visible = not v
 end
@@ -217,7 +235,7 @@ local Content = new("Frame", {
 
 local pages, activeTab = {}, nil
 
-local function makeTab(name)
+function makeTab(name)
     local btn = new("TextButton", {
         Parent = TabBar, Size = UDim2.new(0, 44, 1, 0), BackgroundColor3 = PANEL,
         Text = name, TextColor3 = MUTED, Font = Enum.Font.GothamMedium,
@@ -272,7 +290,7 @@ local function makeTab(name)
     return page
 end
 
-local function section(parent, title)
+function section(parent, title)
     return new("TextLabel", {
         Parent = parent, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
         Text = title:upper(), TextColor3 = ACCENT,
@@ -281,7 +299,7 @@ local function section(parent, title)
     })
 end
 
-local function toggle(parent, label, default, callback)
+function toggle(parent, label, default, callback)
     local row = new("TextButton", {
         Parent = parent, Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = PANEL,
         Text = "", BorderSizePixel = 0, AutoButtonColor = false,
@@ -321,7 +339,7 @@ local function toggle(parent, label, default, callback)
     return row
 end
 
-local function slider(parent, label, min, max, default, callback)
+function slider(parent, label, min, max, default, callback)
     local row = new("Frame", {
         Parent = parent, Size = UDim2.new(1, 0, 0, 46),
         BackgroundColor3 = PANEL, BorderSizePixel = 0,
@@ -388,7 +406,7 @@ local function slider(parent, label, min, max, default, callback)
     return row
 end
 
-local function button(parent, label, callback)
+function button(parent, label, callback)
     local b = new("TextButton", {
         Parent = parent, Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = PANEL,
         Text = label, TextColor3 = TXT, Font = Enum.Font.GothamMedium,
@@ -399,7 +417,7 @@ local function button(parent, label, callback)
     return b
 end
 
-local function hint(parent, text)
+function hint(parent, text)
     return new("TextLabel", {
         Parent = parent, Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1,
         Text = text, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left,
@@ -408,9 +426,9 @@ local function hint(parent, text)
 end
 
 
-local PANEL2 = Color3.fromRGB(31, 31, 44)
+PANEL2 = Color3.fromRGB(31, 31, 44)
 
-local function corner(obj, r)
+function corner(obj, r)
     local c = Instance.new("UICorner")
     c.CornerRadius = UDim.new(0, r)
     c.Parent = obj
@@ -430,7 +448,7 @@ local ToastLbl = new("TextLabel", {
     Font = Enum.Font.GothamMedium, TextSize = 11, ZIndex = 51,
 })
 local toastToken = 0
-local function notify(msg)
+function notify(msg)
     toastToken = toastToken + 1
     local mine = toastToken
     ToastLbl.Text = tostring(msg)
@@ -440,7 +458,7 @@ local function notify(msg)
     end)
 end
 
-local function textbox(parent, placeholder, callback)
+function textbox(parent, placeholder, callback)
     local box = new("TextBox", {
         Parent = parent, Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = PANEL,
         BorderSizePixel = 0, Text = "", PlaceholderText = placeholder,
@@ -455,6 +473,73 @@ local function textbox(parent, placeholder, callback)
         callback(box.Text)
     end)
     return box
+end
+
+else
+
+    ACCENT  = Color3.fromRGB(140, 100, 255)
+    ACCENT2 = Color3.fromRGB(80, 200, 255)
+    BG      = Color3.fromRGB(13, 13, 19)
+    PANEL   = Color3.fromRGB(24, 24, 34)
+    PANEL2  = Color3.fromRGB(31, 31, 44)
+    TXT     = Color3.fromRGB(240, 240, 250)
+    MUTED   = Color3.fromRGB(140, 140, 165)
+
+    local Window = Rayfield:CreateWindow({
+        Name = "brook hub",
+        LoadingTitle = "brook hub",
+        LoadingSubtitle = "brookhaven rp",
+        Theme = "Amethyst",
+        ConfigurationSaving = {
+            Enabled = true,
+            FolderName = "BrookHub",
+            FileName = "brookhub",
+        },
+        KeySystem = false,
+    })
+
+    function new() return nil end
+    function corner() end
+    function showMenu() end
+
+    function makeTab(name)
+        return Window:CreateTab(name, nil)
+    end
+    function section(tab, title)
+        return tab:CreateSection(title)
+    end
+    function toggle(tab, label, default, callback)
+        return tab:CreateToggle({ Name = label, CurrentValue = default, Callback = callback })
+    end
+    function slider(tab, label, min, max, default, callback)
+        local inc = (max - min) / 100
+        if inc >= 1 then inc = math.floor(inc) end
+        if inc <= 0 then inc = 1 end
+        return tab:CreateSlider({
+            Name = label, Range = { min, max }, Increment = inc,
+            CurrentValue = default, Callback = callback,
+        })
+    end
+    function button(tab, label, callback)
+        return tab:CreateButton({ Name = label, Callback = callback })
+    end
+    function hint(tab, text)
+        return tab:CreateParagraph({ Title = "info", Content = text })
+    end
+    function textbox(tab, placeholder, callback)
+        return tab:CreateInput({
+            Name = placeholder,
+            PlaceholderText = placeholder,
+            RemoveTextAfterFocusLost = false,
+            Callback = callback,
+        })
+    end
+    function notify(msg)
+        pcall(function()
+            Rayfield:Notify({ Title = "brook hub", Content = tostring(msg), Duration = 3 })
+        end)
+    end
+
 end
 
 -- ============================================================
@@ -2272,6 +2357,20 @@ slider(pEsp, "alcance objetos", 50, 1000, 400, function(v) OBJ.MaxDist = v end)
 section(pEsp, "cores")
 
 local function colorPicker(label, key)
+    if MODE == "rayfield" then
+        pcall(function()
+            pEsp:CreateColorPicker({
+                Name = label,
+                Color = C[key],
+                Callback = function(color)
+                    C[key] = color
+                    bumpESP()
+                end,
+            })
+        end)
+        return
+    end
+
     local row = new("Frame", {
         Parent = pEsp, Size = UDim2.new(1, 0, 0, 26),
         BackgroundColor3 = PANEL, BorderSizePixel = 0, ZIndex = 5,
@@ -2333,31 +2432,52 @@ end)
 local tpSelected = nil
 
 section(pTp, "players")
-local tpList
-local function buildTpList()
-    if tpList then tpList:Destroy() end
-    tpList = new("Frame", { Parent = pTp, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ZIndex = 5 })
-    new("UIListLayout", { Parent = tpList, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
 
+local tpList, tpDrop, tpTarget
+
+local function buildTpList()
     local sorted = {}
     for _, p in next, Players:GetPlayers() do
         if p ~= LP then sorted[#sorted + 1] = p end
     end
     table.sort(sorted, function(a, b) return a.Name:lower() < b.Name:lower() end)
 
-    for i, p in next, sorted do
+    if MODE == "rayfield" then
+        local opts = {}
+        for _, p in next, sorted do opts[#opts + 1] = p.Name end
+        if #opts == 0 then opts = { "-" } end
+        if not tpDrop then
+            tpDrop = pTp:CreateDropdown({
+                Name = "player", Options = opts, CurrentOption = {},
+                MultipleOptions = false, Searchable = true,
+                Callback = function(opt)
+                    tpTarget = Players:FindFirstChild(opt)
+                end,
+            })
+        else
+            pcall(function() tpDrop:Refresh(opts) end)
+        end
+        notify(#sorted .. " players")
+        return
+    end
+
+    if tpList then tpList:Destroy() end
+    tpList = new("Frame", { Parent = pTp, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ZIndex = 5 })
+    new("UIListLayout", { Parent = tpList, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
+
+    for _, plr in next, sorted do
         local row = new("TextButton", {
             Parent = tpList, Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = PANEL,
-            Text = "  " .. p.Name, TextColor3 = TXT,
+            Text = "  " .. plr.Name, TextColor3 = TXT,
             TextXAlignment = Enum.TextXAlignment.Left,
             Font = Enum.Font.Gotham, TextSize = 11, BorderSizePixel = 0, ZIndex = 5,
         })
         corner(row, 6)
         row.MouseButton1Click:Connect(function()
-            local tr = rootOf(p)
+            local tr = rootOf(plr)
             if tr then
                 tpTo(tr.CFrame * CFrame.new(0, 0, 3))
-                notify("tp: " .. p.Name)
+                notify("tp: " .. plr.Name)
             end
         end)
     end
@@ -2382,15 +2502,10 @@ end)
 -- ---------------- TROLL ------------------------------------
 local trollSelected = nil
 local trollRows = {}
-
-local selLbl = new("TextLabel", {
-    Parent = pTroll, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
-    Text = "alvo: nenhum", TextColor3 = MUTED,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 5,
-})
+local trollDrop, selLbl
 
 local function paintRows()
+    if MODE ~= "custom" then return end
     for plr, row in next, trollRows do
         if row and row.Parent then
             if plr == trollSelected then
@@ -2406,54 +2521,99 @@ end
 
 local function selectPlayer(plr)
     trollSelected = (trollSelected == plr) and nil or plr
-    selLbl.Text = trollSelected and ("alvo: " .. trollSelected.Name) or "alvo: nenhum"
+    if selLbl then
+        selLbl.Text = trollSelected and ("alvo: " .. trollSelected.Name) or "alvo: nenhum"
+    end
     paintRows()
 end
 
 section(pTroll, "selecionar player")
 
+if MODE == "custom" then
+    selLbl = new("TextLabel", {
+        Parent = pTroll, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
+        Text = "alvo: nenhum", TextColor3 = MUTED,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 5,
+    })
+end
+
 local trollList
 local function buildTrollList()
-    if trollList then trollList:Destroy() end
-    trollRows = {}
-    trollList = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ZIndex = 5 })
-    new("UIListLayout", { Parent = trollList, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
-
     local sorted = {}
     for _, p in next, Players:GetPlayers() do
         if p ~= LP then sorted[#sorted + 1] = p end
     end
     table.sort(sorted, function(a, b) return a.Name:lower() < b.Name:lower() end)
 
-    for _, p in next, sorted do
+    if MODE == "rayfield" then
+        local opts = {}
+        for _, p in next, sorted do opts[#opts + 1] = p.Name end
+        if #opts == 0 then opts = { "-" } end
+        if not trollDrop then
+            trollDrop = pTroll:CreateDropdown({
+                Name = "player alvo", Options = opts, CurrentOption = {},
+                MultipleOptions = false, Searchable = true,
+                Callback = function(opt)
+                    trollSelected = Players:FindFirstChild(opt)
+                end,
+            })
+        else
+            pcall(function() trollDrop:Refresh(opts) end)
+        end
+        notify(#sorted .. " players")
+        return
+    end
+
+    if trollList then trollList:Destroy() end
+    trollRows = {}
+    trollList = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ZIndex = 5 })
+    new("UIListLayout", { Parent = trollList, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
+
+    for _, plr in next, sorted do
         local row = new("TextButton", {
             Parent = trollList, Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = PANEL,
-            Text = "  " .. p.Name, TextColor3 = TXT,
+            Text = "  " .. plr.Name, TextColor3 = TXT,
             TextXAlignment = Enum.TextXAlignment.Left,
             Font = Enum.Font.Gotham, TextSize = 11, BorderSizePixel = 0, ZIndex = 5,
         })
         corner(row, 6)
-        row.MouseButton1Click:Connect(function() selectPlayer(p) end)
-        trollRows[p] = row
+        row.MouseButton1Click:Connect(function() selectPlayer(plr) end)
+        trollRows[plr] = row
     end
     trollList.Size = UDim2.new(1, 0, 0, #sorted * 31)
     paintRows()
     notify(#sorted .. " players na lista")
 end
-
 button(pTroll, "carregar / atualizar lista", buildTrollList)
 
 section(pTroll, "acoes")
 
-local gridTroll = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 150), BackgroundTransparency = 1, ZIndex = 5 })
-new("UIGridLayout", {
-    Parent = gridTroll,
-    CellSize = UDim2.new(0, 128, 0, 30),
-    CellPadding = UDim2.new(0, 4, 0, 4),
-    SortOrder = Enum.SortOrder.LayoutOrder,
-})
+local gridTroll
+if MODE == "custom" then
+    gridTroll = new("Frame", {
+        Parent = pTroll, Size = UDim2.new(1, 0, 0, 170),
+        BackgroundTransparency = 1, ZIndex = 5,
+    })
+    new("UIGridLayout", {
+        Parent = gridTroll,
+        CellSize = UDim2.new(0, 128, 0, 30),
+        CellPadding = UDim2.new(0, 4, 0, 4),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    })
+end
 
 local function actBtn(label, fn)
+    local function wrapped()
+        if not trollSelected then return notify("seleciona um player") end
+        local ok, err = pcall(fn)
+        if not ok then notify("erro: " .. tostring(err)) end
+    end
+
+    if MODE == "rayfield" then
+        return button(pTroll, label, wrapped)
+    end
+
     local b = new("TextButton", {
         Parent = gridTroll, BackgroundColor3 = PANEL2, Text = label, TextColor3 = TXT,
         Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0,
@@ -2461,11 +2621,7 @@ local function actBtn(label, fn)
     })
     corner(b, 7)
     new("UIStroke", { Parent = b, Color = ACCENT, Thickness = 1, Transparency = 0.7 })
-    b.MouseButton1Click:Connect(function()
-        if not trollSelected then return notify("seleciona um player") end
-        local ok, err = pcall(fn)
-        if not ok then notify("erro: " .. tostring(err)) end
-    end)
+    b.MouseButton1Click:Connect(wrapped)
     return b
 end
 
@@ -2673,15 +2829,38 @@ button(pAvatar, "SALVAR OUTFIT ATUAL", function()
 end)
 
 section(pAvatar, "carregar outfit")
-local avList
+
+local avList, avDrop
+
 local function buildAvList()
+    local names = Avatar.List()
+
+    if MODE == "rayfield" then
+        local opts = names
+        if #opts == 0 then opts = { "(nenhum)" } end
+        if not avDrop then
+            avDrop = pAvatar:CreateDropdown({
+                Name = "outfit salvo", Options = opts, CurrentOption = {},
+                MultipleOptions = false, Searchable = true,
+                Callback = function(opt)
+                    if opt == "(nenhum)" then return end
+                    local ok, msg = Avatar.Load(opt)
+                    notify(ok and ("aplicado: " .. opt) or ("erro: " .. tostring(msg)))
+                end,
+            })
+        else
+            pcall(function() avDrop:Refresh(opts) end)
+        end
+        notify(#names .. " outfits")
+        return
+    end
+
     if avList then avList:Destroy() end
     avList = new("Frame", { Parent = pAvatar, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ZIndex = 5 })
     new("UIListLayout", { Parent = avList, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
 
-    local names = Avatar.List()
     if #names == 0 then
-        local lbl = new("TextLabel", {
+        new("TextLabel", {
             Parent = avList, Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1,
             Text = "nenhum outfit salvo", TextColor3 = MUTED,
             TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.Gotham, TextSize = 10, ZIndex = 5,
@@ -2735,28 +2914,98 @@ end)
 hint(pAvatar, "salva skin + acessorios + cores + escala.\ncom writefile os outfits ficam salvos entre sessoes.")
 
 -- ---------------- DASHBOARD --------------------------------
-local Dash = { angle = 0, acc = 0, center = nil, height = 6, Spin = true, Render = true, PauseHidden = true }
+local Dash = { angle = 0, acc = 0, center = nil, height = 6, Spin = true, Render = true }
 
-section(pDash, "seu avatar")
+local renderDashChar
+local dashWorld, dashCam, vpFrame
+local viewerFrame, viewerGui
 
-local vpFrame = new("ViewportFrame", {
-    Parent = pDash,
-    Size = UDim2.new(1, 0, 0, 195),
-    BackgroundColor3 = Color3.fromRGB(19, 19, 27),
-    BorderSizePixel = 0,
-    Ambient = Color3.fromRGB(175, 175, 195),
-    LightColor = Color3.fromRGB(255, 255, 255),
-    LightDirection = Vector3.new(-0.4, -1, -0.6),
-    ZIndex = 5,
-})
-corner(vpFrame, 10)
-new("UIStroke", { Parent = vpFrame, Color = ACCENT, Thickness = 1, Transparency = 0.5 })
+do
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "BrookDash"
+    viewerGui = gui
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.DisplayOrder = 9996
+    if not pcall(function() gui.Parent = CoreGui end) then
+        gui.Parent = LP:WaitForChild("PlayerGui")
+    end
 
-local dashWorld = new("WorldModel", { Parent = vpFrame })
-local dashCam = new("Camera", { Parent = vpFrame, FieldOfView = 26 })
-vpFrame.CurrentCamera = dashCam
+    local frame = Instance.new("Frame")
+    frame.Parent = gui
+    frame.Size = UDim2.new(0, 232, 0, 300)
+    frame.Position = UDim2.new(0.5, -116, 0.5, -150)
+    frame.BackgroundColor3 = Color3.fromRGB(19, 19, 27)
+    frame.BorderSizePixel = 0
+    frame.Visible = false
+    local c1 = Instance.new("UICorner")
+    c1.CornerRadius = UDim.new(0, 12)
+    c1.Parent = frame
+    local st = Instance.new("UIStroke")
+    st.Color = Color3.fromRGB(140, 100, 255)
+    st.Thickness = 1
+    st.Transparency = 0.4
+    st.Parent = frame
+    viewerFrame = frame
 
-local function renderDashChar()
+    local vp = Instance.new("ViewportFrame")
+    vp.Parent = frame
+    vp.Size = UDim2.new(1, -12, 1, -56)
+    vp.Position = UDim2.new(0, 6, 0, 6)
+    vp.BackgroundColor3 = Color3.fromRGB(13, 13, 19)
+    vp.BorderSizePixel = 0
+    vp.Ambient = Color3.fromRGB(175, 175, 195)
+    vp.LightColor = Color3.fromRGB(255, 255, 255)
+    vp.LightDirection = Vector3.new(-0.4, -1, -0.6)
+    local c2 = Instance.new("UICorner")
+    c2.CornerRadius = UDim.new(0, 8)
+    c2.Parent = vp
+    vpFrame = vp
+
+    local close = Instance.new("TextButton")
+    close.Parent = frame
+    close.Size = UDim2.new(1, -12, 0, 36)
+    close.Position = UDim2.new(0, 6, 1, -42)
+    close.BackgroundColor3 = Color3.fromRGB(31, 31, 44)
+    close.Text = "fechar"
+    close.TextColor3 = Color3.fromRGB(240, 240, 250)
+    close.Font = Enum.Font.GothamBold
+    close.TextSize = 11
+    close.BorderSizePixel = 0
+    local c3 = Instance.new("UICorner")
+    c3.CornerRadius = UDim.new(0, 8)
+    c3.Parent = close
+    close.MouseButton1Click:Connect(function() frame.Visible = false end)
+
+    local world = Instance.new("WorldModel")
+    world.Parent = vp
+    dashWorld = world
+
+    local cam = Instance.new("Camera")
+    cam.FieldOfView = 26
+    cam.Parent = vp
+    vp.CurrentCamera = cam
+    dashCam = cam
+end
+
+local function openDashViewer()
+    viewerFrame.Visible = not viewerFrame.Visible
+    if viewerFrame.Visible then pcall(function() renderDashChar() end) end
+end
+
+section(pDash, "avatar 3d")
+button(pDash, "ABRIR / FECHAR VISUALIZADOR", openDashViewer)
+toggle(pDash, "render 3d", true, function(v)
+    Dash.Render = v
+    if v then
+        pcall(function() renderDashChar() end)
+    else
+        viewerFrame.Visible = false
+    end
+end)
+toggle(pDash, "girar boneco", true, function(v) Dash.Spin = v end)
+
+function renderDashChar()
     dashWorld:ClearAllChildren()
     local char = getChar()
     if not char then return end
@@ -2781,15 +3030,19 @@ local function renderDashChar()
     end
 end
 
+task.delay(1.5, function() pcall(function() renderDashChar() end) end)
+track(LP.CharacterAdded:Connect(function()
+    task.wait(1.5)
+    pcall(function() renderDashChar() end)
+end))
+
 local function dashSpin(dt)
     if not Dash.Render then return end
+    if not viewerFrame.Visible then return end
     if not Dash.center then return end
-    if Dash.PauseHidden and not pDash.Visible then return end
-
     if Dash.Spin then
         Dash.angle = Dash.angle + dt * 0.55
     end
-
     local r = Dash.height * 2.4
     local pos = Dash.center + Vector3.new(
         math.sin(Dash.angle) * r,
@@ -2799,42 +3052,35 @@ local function dashSpin(dt)
     dashCam.CFrame = CFrame.new(pos, Dash.center)
 end
 
-section(pDash, "avatar 3d")
-toggle(pDash, "render 3d", true, function(v)
-    Dash.Render = v
-    vpFrame.Visible = v
-    if v then
-        pcall(renderDashChar)
-    end
-end)
-toggle(pDash, "girar boneco", true, function(v) Dash.Spin = v end)
-toggle(pDash, "pausar com aba fechada", true, function(v) Dash.PauseHidden = v end)
-hint(pDash, "desliga o render 3d se o celular travar.\no giro e o que mais gasta, o boneco parado quase nao pesa.")
-
-task.delay(1, function() pcall(renderDashChar) end)
-track(LP.CharacterAdded:Connect(function()
-    task.wait(1.2)
-    pcall(renderDashChar)
-end))
-
 local function dashRow(label)
-    local r = new("Frame", {
-        Parent = pDash, Size = UDim2.new(1, 0, 0, 26),
-        BackgroundColor3 = PANEL, BorderSizePixel = 0, ZIndex = 5,
-    })
-    corner(r, 6)
-    new("TextLabel", {
-        Parent = r, Size = UDim2.new(0, 116, 1, 0), Position = UDim2.new(0, 10, 0, 0),
-        BackgroundTransparency = 1, Text = label, TextColor3 = MUTED,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        Font = Enum.Font.Gotham, TextSize = 10, ZIndex = 5,
-    })
-    return new("TextLabel", {
-        Parent = r, Size = UDim2.new(1, -136, 1, 0), Position = UDim2.new(0, 126, 0, 0),
-        BackgroundTransparency = 1, Text = "-", TextColor3 = TXT,
-        TextXAlignment = Enum.TextXAlignment.Right,
-        Font = Enum.Font.GothamBold, TextSize = 10, ZIndex = 5,
-    })
+    if MODE == "custom" then
+        local r = new("Frame", {
+            Parent = pDash, Size = UDim2.new(1, 0, 0, 26),
+            BackgroundColor3 = PANEL, BorderSizePixel = 0, ZIndex = 5,
+        })
+        corner(r, 6)
+        new("TextLabel", {
+            Parent = r, Size = UDim2.new(0, 116, 1, 0), Position = UDim2.new(0, 10, 0, 0),
+            BackgroundTransparency = 1, Text = label, TextColor3 = MUTED,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            Font = Enum.Font.Gotham, TextSize = 10, ZIndex = 5,
+        })
+        local v = new("TextLabel", {
+            Parent = r, Size = UDim2.new(1, -136, 1, 0), Position = UDim2.new(0, 126, 0, 0),
+            BackgroundTransparency = 1, Text = "-", TextColor3 = TXT,
+            TextXAlignment = Enum.TextXAlignment.Right,
+            Font = Enum.Font.GothamBold, TextSize = 10, ZIndex = 5,
+        })
+        return {
+            set = function(t) v.Text = tostring(t) end,
+        }
+    end
+    local para = pDash:CreateParagraph({ Title = label, Content = "-" })
+    return {
+        set = function(t)
+            pcall(function() para:Set({ Title = label, Content = tostring(t) }) end)
+        end,
+    }
 end
 
 section(pDash, "sobre voce")
@@ -2871,34 +3117,34 @@ local function pingText()
 end
 
 local function dashUpdate()
-    dName.Text = LP.DisplayName
-    dUser.Text = "@" .. LP.Name
-    dId.Text = tostring(LP.UserId)
-    dAge.Text = tostring(LP.AccountAge) .. " dias"
+    dName.set(LP.DisplayName)
+    dUser.set("@" .. LP.Name)
+    dId.set(LP.UserId)
+    dAge.set(LP.AccountAge .. " dias")
 
     local hum = getHum()
     local root = getRoot()
     if hum then
-        dHp.Text = math.floor(hum.Health) .. "/" .. math.floor(hum.MaxHealth)
-        dSpeed.Text = tostring(math.floor(hum.WalkSpeed))
+        dHp.set(math.floor(hum.Health) .. "/" .. math.floor(hum.MaxHealth))
+        dSpeed.set(math.floor(hum.WalkSpeed))
     end
     if root then
-        local p = root.Position
-        dPos.Text = string.format("%d, %d, %d", math.floor(p.X), math.floor(p.Y), math.floor(p.Z))
+        local pp = root.Position
+        dPos.set(string.format("%d, %d, %d", math.floor(pp.X), math.floor(pp.Y), math.floor(pp.Z)))
     end
 
     local cash = Brook.Money.Get()
-    dCash.Text = cash and tostring(cash) or "n/d"
+    dCash.set(cash and tostring(cash) or "n/d")
 
-    dPlayers.Text = #Players:GetPlayers() .. "/" .. Players.MaxPlayers
-    dPing.Text = pingText()
-    dFps.Text = tostring(fpsVal)
+    dPlayers.set(#Players:GetPlayers() .. "/" .. Players.MaxPlayers)
+    dPing.set(pingText())
+    dFps.set(fpsVal)
     local okPhys, phys = pcall(function() return workspace:GetRealPhysicsFPS() end)
-    dPhys.Text = okPhys and tostring(math.floor(phys)) or "n/d"
+    dPhys.set(okPhys and math.floor(phys) or "n/d")
     local secs = math.floor(os.clock() - startedAt)
-    dUp.Text = string.format("%02d:%02d", math.floor(secs / 60), secs % 60)
+    dUp.set(string.format("%02d:%02d", math.floor(secs / 60), secs % 60))
     local job = game.JobId
-    dJob.Text = (job and job ~= "") and job:sub(1, 8) or "studio"
+    dJob.set((job and job ~= "") and job:sub(1, 8) or "studio")
 end
 
 track(RunService.RenderStepped:Connect(function(dt)
@@ -2909,11 +3155,11 @@ track(RunService.RenderStepped:Connect(function(dt)
         fpsFrames = 0
         fpsLast = now
     end
-    if Dash.center then pcall(dashSpin, dt) end
+    pcall(dashSpin, dt)
     Dash.acc = Dash.acc + dt
     if Dash.acc >= 0.5 then
         Dash.acc = 0
-        if pDash.Visible then pcall(dashUpdate) end
+        pcall(dashUpdate)
     end
 end))
 
@@ -3200,6 +3446,8 @@ genv().BrookHub = {
         pcall(clearGhost)
         pcall(releaseCarry)
         pcall(function() PadGui:Destroy() end)
+        if viewerGui then pcall(function() viewerGui:Destroy() end) end
+        if Rayfield then pcall(function() Rayfield:Destroy() end) end
         local hum = getHum()
         if hum then
             hum.WalkSpeed = 16
