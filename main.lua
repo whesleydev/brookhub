@@ -2,7 +2,7 @@
     BrookHub  —  single file
     target    : Brookhaven RP
     executor  : Arceus X / Delta / Fluxus
-    ui        : Rayfield
+    ui        : custom
     usage     : loadstring(game:HttpGet("<raw url>"))()
 ]]
 
@@ -71,43 +71,449 @@ local function rootOf(plr)
 end
 
 -- ============================================================
--- UI LIB
+-- UI
 -- ============================================================
-local okLib, Rayfield = pcall(function()
-    return loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
-end)
+local TweenService = game:GetService("TweenService")
 
-if not okLib or not Rayfield then
-    pcall(function()
-        game:GetService("StarterGui"):SetCore("SendNotification", {
-            Title = "brook hub",
-            Text = "falhou carregar a UI lib (rayfield). verifica internet.",
-            Duration = 6,
-        })
-    end)
-    warn("[brook hub] rayfield falhou: " .. tostring(Rayfield))
-    return
+local function new(class, props)
+    local o = Instance.new(class)
+    for k, v in next, props do
+        if k ~= "Parent" then o[k] = v end
+    end
+    if props.Parent then o.Parent = props.Parent end
+    return o
 end
 
-local Window = Rayfield:CreateWindow({
-    Name = "brook hub",
-    LoadingTitle = "brook hub",
-    LoadingSubtitle = "brookhaven rp",
-    Theme = "Amethyst",
-    ConfigurationSaving = {
-        Enabled = true,
-        FolderName = "BrookHub",
-        FileName = "config",
-    },
-    KeySystem = false,
+local Win = new("ScreenGui", {
+    Name = "BrookHub",
+    ResetOnSpawn = false,
+    IgnoreGuiInset = true,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    DisplayOrder = 9999,
+})
+if not pcall(function() Win.Parent = CoreGui end) then
+    Win.Parent = LP:WaitForChild("PlayerGui")
+end
+
+local ACCENT  = Color3.fromRGB(140, 100, 255)
+local ACCENT2 = Color3.fromRGB(80, 200, 255)
+local BG      = Color3.fromRGB(13, 13, 19)
+local PANEL   = Color3.fromRGB(24, 24, 34)
+local PANEL2  = Color3.fromRGB(31, 31, 44)
+local TXT     = Color3.fromRGB(240, 240, 250)
+local MUTED   = Color3.fromRGB(140, 140, 165)
+
+local function gradient(obj, c1, c2, rot)
+    local g = Instance.new("UIGradient")
+    g.Color = ColorSequence.new(c1, c2)
+    g.Rotation = rot or 0
+    g.Parent = obj
+    return g
+end
+
+local function corner(obj, r)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, r)
+    c.Parent = obj
+    return c
+end
+
+local Glow = new("Frame", {
+    Parent = Win,
+    Size = UDim2.new(0, 320, 0, 446),
+    Position = UDim2.new(0, 7, 0, 42),
+    BackgroundColor3 = ACCENT,
+    BackgroundTransparency = 0.88,
+    BorderSizePixel = 0,
+    ZIndex = 0,
+})
+corner(Glow, 20)
+
+local Main = new("Frame", {
+    Parent = Win,
+    Size = UDim2.new(0, 304, 0, 430),
+    Position = UDim2.new(0, 15, 0, 50),
+    BackgroundColor3 = BG,
+    BorderSizePixel = 0,
+    ClipsDescendants = true,
+    ZIndex = 2,
+})
+corner(Main, 14)
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 1.2
+stroke.Transparency = 0.35
+stroke.Parent = Main
+gradient(stroke, ACCENT, ACCENT2, 45)
+
+local Header = new("Frame", {
+    Parent = Main,
+    Size = UDim2.new(1, 0, 0, 40),
+    BackgroundColor3 = PANEL,
+    BorderSizePixel = 0,
+    ZIndex = 5,
+})
+corner(Header, 14)
+gradient(Header, Color3.fromRGB(46, 32, 78), Color3.fromRGB(24, 24, 34), 90)
+
+local accentLine = new("Frame", {
+    Parent = Header,
+    Size = UDim2.new(1, 0, 0, 1.5),
+    Position = UDim2.new(0, 0, 1, -1.5),
+    BackgroundColor3 = ACCENT,
+    BorderSizePixel = 0,
+    ZIndex = 6,
+})
+gradient(accentLine, ACCENT, ACCENT2, 0)
+
+new("TextLabel", {
+    Parent = Header, Size = UDim2.new(1, -100, 0, 20), Position = UDim2.new(0, 16, 0, 6),
+    BackgroundTransparency = 1, Text = "brook hub", TextColor3 = TXT,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Font = Enum.Font.GothamBold, TextSize = 15, ZIndex = 6,
+})
+new("TextLabel", {
+    Parent = Header, Size = UDim2.new(1, -100, 0, 14), Position = UDim2.new(0, 16, 0, 22),
+    BackgroundTransparency = 1, Text = "brookhaven rp", TextColor3 = MUTED,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Font = Enum.Font.Gotham, TextSize = 9, ZIndex = 6,
 })
 
-local TabPlayer = Window:CreateTab("player", nil)
-local TabFly    = Window:CreateTab("fly", nil)
-local TabCar    = Window:CreateTab("car", nil)
-local TabEsp    = Window:CreateTab("esp", nil)
-local TabTp     = Window:CreateTab("tp", nil)
-local TabTroll  = Window:CreateTab("troll", nil)
+local MinBtn = new("TextButton", {
+    Parent = Header, Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -60, 0, 8),
+    BackgroundColor3 = Color3.fromRGB(40, 40, 56), Text = "-", TextColor3 = TXT,
+    TextSize = 16, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = 6,
+})
+corner(MinBtn, 7)
+
+local CloseBtn = new("TextButton", {
+    Parent = Header, Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -32, 0, 8),
+    BackgroundColor3 = Color3.fromRGB(64, 32, 48), Text = "x", TextColor3 = TXT,
+    TextSize = 13, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = 6,
+})
+corner(CloseBtn, 7)
+
+local OpenBtn = new("TextButton", {
+    Parent = Win, Size = UDim2.new(0, 46, 0, 46), Position = UDim2.new(0, 15, 0, 50),
+    BackgroundColor3 = ACCENT, Text = "B", TextColor3 = TXT,
+    Font = Enum.Font.GothamBold, TextSize = 19, BorderSizePixel = 0, Visible = false,
+    ZIndex = 10,
+})
+corner(OpenBtn, 23)
+new("UIStroke", { Parent = OpenBtn, Color = ACCENT2, Thickness = 1.5, Transparency = 0.3 })
+
+local function showMenu(v)
+    Main.Visible = v
+    Glow.Visible = v
+    OpenBtn.Visible = not v
+end
+OpenBtn.MouseButton1Click:Connect(function() showMenu(true) end)
+MinBtn.MouseButton1Click:Connect(function() showMenu(false) end)
+CloseBtn.MouseButton1Click:Connect(function() showMenu(false) end)
+
+-- toast
+local ToastHolder = new("Frame", {
+    Parent = Win, Size = UDim2.new(0, 280, 0, 30),
+    Position = UDim2.new(0.5, -140, 0, 8),
+    BackgroundColor3 = PANEL2, BorderSizePixel = 0, Visible = false, ZIndex = 50,
+})
+corner(ToastHolder, 8)
+new("UIStroke", { Parent = ToastHolder, Color = ACCENT, Thickness = 1, Transparency = 0.4 })
+local ToastLbl = new("TextLabel", {
+    Parent = ToastHolder, Size = UDim2.new(1, -16, 1, 0), Position = UDim2.new(0, 8, 0, 0),
+    BackgroundTransparency = 1, Text = "", TextColor3 = TXT,
+    TextXAlignment = Enum.TextXAlignment.Center,
+    Font = Enum.Font.GothamMedium, TextSize = 11, ZIndex = 51,
+})
+local toastToken = 0
+local function notify(msg)
+    toastToken = toastToken + 1
+    local mine = toastToken
+    ToastLbl.Text = msg
+    ToastHolder.Visible = true
+    task.delay(3, function()
+        if toastToken == mine then ToastHolder.Visible = false end
+    end)
+end
+
+-- drag
+do
+    local dragging, startInput, startPos, glowPos
+    Header.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            startInput = input.Position
+            startPos = Main.Position
+            glowPos = Glow.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    track(UserInputService.InputChanged:Connect(function(input)
+        if not dragging then return end
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+            local d = input.Position - startInput
+            Main.Position = UDim2.new(
+                startPos.X.Scale, startPos.X.Offset + d.X,
+                startPos.Y.Scale, startPos.Y.Offset + d.Y
+            )
+            Glow.Position = UDim2.new(
+                glowPos.X.Scale, glowPos.X.Offset + d.X,
+                glowPos.Y.Scale, glowPos.Y.Offset + d.Y
+            )
+        end
+    end))
+end
+
+-- tabs
+local TabBar = new("Frame", {
+    Parent = Main, Size = UDim2.new(1, -20, 0, 26), Position = UDim2.new(0, 10, 0, 48),
+    BackgroundTransparency = 1, ZIndex = 5,
+})
+new("UIListLayout", {
+    Parent = TabBar, FillDirection = Enum.FillDirection.Horizontal,
+    Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder,
+})
+
+local Content = new("Frame", {
+    Parent = Main, Size = UDim2.new(1, -20, 1, -86), Position = UDim2.new(0, 10, 0, 80),
+    BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 5,
+})
+
+local pages, activeTab, tabButtons = {}, nil, {}
+
+local function makeTab(name)
+    local btn = new("TextButton", {
+        Parent = TabBar, Size = UDim2.new(0, 43, 1, 0), BackgroundColor3 = PANEL,
+        Text = name, TextColor3 = MUTED, Font = Enum.Font.GothamMedium,
+        TextSize = 10, BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 5,
+    })
+    corner(btn, 8)
+    tabButtons[name] = btn
+
+    local page = new("ScrollingFrame", {
+        Parent = Content, Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1, BorderSizePixel = 0,
+        ScrollBarThickness = 3, ScrollBarImageColor3 = ACCENT,
+        ScrollBarImageTransparency = 0.25,
+        CanvasSize = UDim2.new(0, 0, 0, 600),
+        ScrollingDirection = Enum.ScrollingDirection.Y,
+        ScrollingEnabled = true, Visible = false, ZIndex = 5,
+    })
+    local layout = new("UIListLayout", {
+        Parent = page, Padding = UDim.new(0, 5),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    })
+    new("UIPadding", {
+        Parent = page, PaddingRight = UDim.new(0, 6), PaddingBottom = UDim.new(0, 10),
+    })
+
+    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        page.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 16)
+    end)
+
+    pages[name] = page
+
+    btn.MouseButton1Click:Connect(function()
+        for n, p in next, pages do p.Visible = (n == name) end
+        for n, b in next, tabButtons do
+            if n == name then
+                b.TextColor3 = TXT
+                b.BackgroundColor3 = ACCENT
+                if not b:FindFirstChild("UIGradient") then
+                    gradient(b, ACCENT, Color3.fromRGB(96, 64, 210), 0)
+                end
+            else
+                b.TextColor3 = MUTED
+                b.BackgroundColor3 = PANEL
+                local g = b:FindFirstChild("UIGradient")
+                if g then g:Destroy() end
+            end
+        end
+        activeTab = name
+    end)
+
+    if not activeTab then
+        activeTab = name
+        page.Visible = true
+        btn.TextColor3 = TXT
+        btn.BackgroundColor3 = ACCENT
+        gradient(btn, ACCENT, Color3.fromRGB(96, 64, 210), 0)
+    end
+    return page
+end
+
+local function section(parent, title)
+    local holder = new("Frame", {
+        Parent = parent, Size = UDim2.new(1, 0, 0, 20),
+        BackgroundTransparency = 1, ZIndex = 5,
+    })
+    new("Frame", {
+        Parent = holder, Size = UDim2.new(0, 3, 0, 10), Position = UDim2.new(0, 0, 0, 5),
+        BackgroundColor3 = ACCENT, BorderSizePixel = 0, ZIndex = 5,
+    })
+    new("TextLabel", {
+        Parent = holder, Size = UDim2.new(1, -10, 1, 0), Position = UDim2.new(0, 9, 0, 0),
+        BackgroundTransparency = 1, Text = title:upper(), TextColor3 = ACCENT,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Font = Enum.Font.GothamBold, TextSize = 10, ZIndex = 5,
+    })
+    return holder
+end
+
+local function toggle(parent, label, default, callback)
+    local row = new("TextButton", {
+        Parent = parent, Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = PANEL,
+        Text = "", BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 5,
+    })
+    corner(row, 8)
+    new("UIStroke", { Parent = row, Color = Color3.fromRGB(48, 48, 66), Thickness = 1, Transparency = 0.6 })
+    new("TextLabel", {
+        Parent = row, Size = UDim2.new(1, -60, 1, 0), Position = UDim2.new(0, 12, 0, 0),
+        BackgroundTransparency = 1, Text = label, TextColor3 = TXT,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Font = Enum.Font.Gotham, TextSize = 11, ZIndex = 5,
+    })
+    local pill = new("Frame", {
+        Parent = row, Size = UDim2.new(0, 34, 0, 18), Position = UDim2.new(1, -46, 0.5, -9),
+        BackgroundColor3 = Color3.fromRGB(44, 44, 60), BorderSizePixel = 0, ZIndex = 5,
+    })
+    corner(pill, 9)
+    local dot = new("Frame", {
+        Parent = pill, Size = UDim2.new(0, 14, 0, 14), Position = UDim2.new(0, 2, 0.5, -7),
+        BackgroundColor3 = Color3.fromRGB(150, 150, 175), BorderSizePixel = 0, ZIndex = 6,
+    })
+    corner(dot, 7)
+
+    local state = default and true or false
+    local function render(animate)
+        local targetPos = state and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
+        local targetCol = state and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(150, 150, 175)
+        pill.BackgroundColor3 = state and ACCENT or Color3.fromRGB(44, 44, 60)
+        if animate then
+            TweenService:Create(dot, TweenInfo.new(0.15, Enum.EasingStyle.Quad),
+                { Position = targetPos, BackgroundColor3 = targetCol }):Play()
+        else
+            dot.Position = targetPos
+            dot.BackgroundColor3 = targetCol
+        end
+    end
+    render(false)
+
+    row.MouseButton1Click:Connect(function()
+        state = not state
+        render(true)
+        callback(state)
+    end)
+    return row
+end
+
+local function slider(parent, label, min, max, default, callback)
+    local row = new("Frame", {
+        Parent = parent, Size = UDim2.new(1, 0, 0, 48),
+        BackgroundColor3 = PANEL, BorderSizePixel = 0, ZIndex = 5,
+    })
+    corner(row, 8)
+    new("UIStroke", { Parent = row, Color = Color3.fromRGB(48, 48, 66), Thickness = 1, Transparency = 0.6 })
+
+    local valLbl = new("TextLabel", {
+        Parent = row, Size = UDim2.new(0, 60, 0, 20), Position = UDim2.new(1, -72, 0, 5),
+        BackgroundTransparency = 1, Text = tostring(default), TextColor3 = ACCENT,
+        TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamBold,
+        TextSize = 11, ZIndex = 5,
+    })
+    new("TextLabel", {
+        Parent = row, Size = UDim2.new(1, -90, 0, 20), Position = UDim2.new(0, 12, 0, 5),
+        BackgroundTransparency = 1, Text = label, TextColor3 = TXT,
+        TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.Gotham,
+        TextSize = 11, ZIndex = 5,
+    })
+
+    local hit = new("Frame", {
+        Parent = row, Size = UDim2.new(1, -24, 0, 20), Position = UDim2.new(0, 12, 0, 24),
+        BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 5,
+    })
+    local bar = new("Frame", {
+        Parent = hit, Size = UDim2.new(1, 0, 0, 6), Position = UDim2.new(0, 0, 0.5, -3),
+        BackgroundColor3 = Color3.fromRGB(44, 44, 60), BorderSizePixel = 0, ZIndex = 5,
+    })
+    corner(bar, 3)
+    local fill = new("Frame", {
+        Parent = bar, Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = ACCENT,
+        BorderSizePixel = 0, ZIndex = 6,
+    })
+    corner(fill, 3)
+    gradient(fill, ACCENT, ACCENT2, 0)
+    local knob = new("Frame", {
+        Parent = bar, Size = UDim2.new(0, 12, 0, 12), Position = UDim2.new(0, -6, 0.5, -6),
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255), BorderSizePixel = 0, ZIndex = 7,
+    })
+    corner(knob, 6)
+
+    local function set(v)
+        v = math.clamp(v, min, max)
+        local a = (v - min) / (max - min)
+        fill.Size = UDim2.new(a, 0, 1, 0)
+        knob.Position = UDim2.new(a, -6, 0.5, -6)
+        valLbl.Text = tostring(math.floor(v * 10 + 0.5) / 10)
+        callback(v)
+    end
+
+    local dragging = false
+    local function update(input)
+        local rel = (input.Position.X - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1)
+        set(min + math.clamp(rel, 0, 1) * (max - min))
+    end
+
+    hit.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            update(input)
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    track(UserInputService.InputChanged:Connect(function(input)
+        if not dragging then return end
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+            update(input)
+        end
+    end))
+
+    set(default)
+    return row
+end
+
+local function button(parent, label, callback)
+    local b = new("TextButton", {
+        Parent = parent, Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = PANEL2,
+        Text = label, TextColor3 = TXT, Font = Enum.Font.GothamMedium,
+        TextSize = 11, BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 5,
+    })
+    corner(b, 8)
+    new("UIStroke", { Parent = b, Color = ACCENT, Thickness = 1, Transparency = 0.55 })
+    b.MouseEnter:Connect(function() b.BackgroundColor3 = Color3.fromRGB(40, 40, 58) end)
+    b.MouseLeave:Connect(function() b.BackgroundColor3 = PANEL2 end)
+    b.MouseButton1Click:Connect(function()
+        b.BackgroundColor3 = PANEL2
+        callback()
+    end)
+    return b
+end
+
+local function hint(parent, text)
+    return new("TextLabel", {
+        Parent = parent, Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1,
+        Text = text, TextColor3 = MUTED, TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        Font = Enum.Font.Gotham, TextSize = 9, TextWrapped = true, ZIndex = 5,
+    })
+end
 
 -- ============================================================
 -- ESP  (Drawing)
@@ -970,586 +1376,432 @@ padBtn("<", UDim2.new(0, 0, 0, 52), "left")
 padBtn(">", UDim2.new(0, 104, 0, 52), "right")
 
 -- ============================================================
--- PAGE: player
+-- PAGES
 -- ============================================================
-TabPlayer:CreateSection("movement")
-TabPlayer:CreateSlider({
-    Name = "walkspeed", Range = { 16, 400 }, Increment = 1,
-    Suffix = "", CurrentValue = 16,
-    Callback = function(v) S.WalkSpeed = v end,
-})
-TabPlayer:CreateSlider({
-    Name = "jumppower", Range = { 50, 600 }, Increment = 1,
-    Suffix = "", CurrentValue = 50,
-    Callback = function(v) S.JumpPower = v end,
-})
-TabPlayer:CreateToggle({
-    Name = "infinite jump", CurrentValue = false,
-    Callback = function(v) S.InfJump = v end,
-})
+local pPlayer = makeTab("player")
+local pFly    = makeTab("fly")
+local pCar    = makeTab("car")
+local pEsp    = makeTab("esp")
+local pTp     = makeTab("tp")
+local pTroll  = makeTab("troll")
 
-TabPlayer:CreateSection("noclip")
-TabPlayer:CreateToggle({
-    Name = "noclip paredes", CurrentValue = false,
-    Callback = function(v) S.Noclip = v end,
-})
-TabPlayer:CreateToggle({
-    Name = "afetar players carregados", CurrentValue = false,
-    Callback = function(v) S.NoclipCarry = v end,
-})
-TabPlayer:CreateSlider({
-    Name = "noclip alcance", Range = { 2, 20 }, Increment = 1,
-    Suffix = " studs", CurrentValue = 6,
-    Callback = function(v) S.NoclipRadius = v end,
-})
+-- ---------------- PLAYER -----------------------------------
+section(pPlayer, "movement")
+slider(pPlayer, "walkspeed", 16, 400, 16, function(v) S.WalkSpeed = v end)
+slider(pPlayer, "jumppower", 50, 600, 50, function(v) S.JumpPower = v end)
+toggle(pPlayer, "infinite jump", false, function(v) S.InfJump = v end)
 
-TabPlayer:CreateSection("stealth")
-TabPlayer:CreateToggle({
-    Name = "ghost (invisivel real)", CurrentValue = false,
-    Callback = function(v)
-        if v then
-            local hum = getHum()
-            if hum then S._nd, S._hd = hum.NameDisplayDistance, hum.HealthDisplayDistance end
-            ghostCache = {}
-            S.Ghost = true
-        else
-            S.Ghost = false
-            clearGhost()
-        end
-    end,
-})
-TabPlayer:CreateToggle({
-    Name = "invisivel simples (local)", CurrentValue = false,
-    Callback = function(v) S.Invisible = v end,
-})
+section(pPlayer, "noclip")
+toggle(pPlayer, "noclip paredes", false, function(v) S.Noclip = v end)
+toggle(pPlayer, "afetar players carregados", false, function(v) S.NoclipCarry = v end)
+slider(pPlayer, "noclip alcance", 2, 20, 6, function(v) S.NoclipRadius = v end)
 
-TabPlayer:CreateSection("protection")
-TabPlayer:CreateToggle({ Name = "anti-fling", CurrentValue = false, Callback = function(v) S.AntiFling = v end })
-TabPlayer:CreateToggle({ Name = "anti-void", CurrentValue = false, Callback = function(v) S.AntiVoid = v end })
-TabPlayer:CreateToggle({ Name = "auto-afk", CurrentValue = false, Callback = function(v) S.AutoAfk = v end })
+section(pPlayer, "stealth")
+toggle(pPlayer, "ghost (invisivel real)", false, function(v)
+    if v then
+        local hum = getHum()
+        if hum then S._nd, S._hd = hum.NameDisplayDistance, hum.HealthDisplayDistance end
+        ghostCache = {}
+        S.Ghost = true
+    else
+        S.Ghost = false
+        clearGhost()
+    end
+    notify("ghost " .. (v and "on" or "off"))
+end)
+toggle(pPlayer, "invisivel simples (local)", false, function(v) S.Invisible = v end)
 
--- ============================================================
--- PAGE: fly
--- ============================================================
-TabFly:CreateSection("voar")
-TabFly:CreateToggle({
-    Name = "fly", CurrentValue = false,
-    Callback = function(v)
-        S.Fly = v
-        Pad.Visible = v
-        if not v then
-            flyInput.up, flyInput.down, flyInput.left, flyInput.right = false, false, false, false
-        end
-    end,
-})
-TabFly:CreateSlider({
-    Name = "velocidade", Range = { 10, 300 }, Increment = 1,
-    Suffix = "", CurrentValue = 60,
-    Callback = function(v) S.FlySpeed = v end,
-})
-TabFly:CreateParagraph({
-    Title = "controle",
-    Content = "pad aparece na tela:  ^ sobe   v desce   < > strafe\nanalogico = frente/tras",
-})
+section(pPlayer, "protection")
+toggle(pPlayer, "anti-fling", false, function(v) S.AntiFling = v end)
+toggle(pPlayer, "anti-void", false, function(v) S.AntiVoid = v end)
+toggle(pPlayer, "auto-afk", false, function(v) S.AutoAfk = v end)
 
--- ============================================================
--- PAGE: car
--- ============================================================
-TabCar:CreateSection("speed")
-TabCar:CreateToggle({ Name = "super speed", CurrentValue = false, Callback = function(v) S.CarSpeed = v end })
-TabCar:CreateSlider({
-    Name = "speed value", Range = { 50, 600 }, Increment = 1,
-    Suffix = "", CurrentValue = 200,
-    Callback = function(v) S.CarSpeedVal = v end,
-})
+-- ---------------- FLY --------------------------------------
+section(pFly, "voar")
+toggle(pFly, "fly", false, function(v)
+    S.Fly = v
+    Pad.Visible = v
+    if not v then
+        flyInput.up, flyInput.down, flyInput.left, flyInput.right = false, false, false, false
+    end
+end)
+slider(pFly, "velocidade", 10, 300, 60, function(v) S.FlySpeed = v end)
+section(pFly, "controle")
+hint(pFly, "pad aparece na tela quando liga o fly.\n^ sobe   v desce   < > strafe\nanalogico = frente/tras")
 
-TabCar:CreateSection("physics")
-TabCar:CreateToggle({
-    Name = "car noclip (atravessa parede)", CurrentValue = false,
-    Callback = function(v) S.CarNoclip = v end,
-})
-TabCar:CreateToggle({ Name = "car float", CurrentValue = false, Callback = function(v) S.CarFloat = v end })
-TabCar:CreateToggle({ Name = "car no gravity", CurrentValue = false, Callback = function(v) S.CarNoGrav = v end })
-TabCar:CreateToggle({ Name = "car fly", CurrentValue = false, Callback = function(v) S.CarFly = v end })
-TabCar:CreateSlider({
-    Name = "car fly speed", Range = { 1, 20 }, Increment = 1,
-    Suffix = "", CurrentValue = 5,
-    Callback = function(v) S.CarFlySpeed = v end,
-})
-TabCar:CreateButton({
-    Name = "reset car physics",
-    Callback = function()
-        S.CarSpeed, S.CarNoclip, S.CarFloat = false, false, false
-        S.CarFly, S.CarNoGrav = false, false
-        local model = getVehicle()
-        if model then
-            clearCarMovers(model)
-            for _, p in next, carPartsOf(model) do p.CanCollide = true end
-        end
-    end,
-})
+-- ---------------- CAR --------------------------------------
+section(pCar, "speed")
+toggle(pCar, "super speed", false, function(v) S.CarSpeed = v end)
+slider(pCar, "speed value", 50, 600, 200, function(v) S.CarSpeedVal = v end)
 
-TabCar:CreateSection("pegar carro na mao")
-TabCar:CreateSlider({
-    Name = "raio de busca", Range = { 5, 60 }, Increment = 1,
-    Suffix = " studs", CurrentValue = 12,
-    Callback = function(v) S.GrabRadius = v end,
-})
-TabCar:CreateButton({
-    Name = "PEGAR CARRO PERTO",
-    Callback = function()
-        local model = findCarNear(S.GrabRadius)
-        if not model then
-            Rayfield:Notify({ Title = "brook hub", Content = "nenhum carro no raio", Duration = 3 })
-            return
-        end
-        if grabCar(model) then
-            Rayfield:Notify({ Title = "brook hub", Content = "peguei: " .. model.Name, Duration = 3 })
-        end
-    end,
-})
-TabCar:CreateButton({
-    Name = "ARREMESSAR CARRO",
-    Callback = function()
-        if not grab.model then
-            Rayfield:Notify({ Title = "brook hub", Content = "nao to segurando carro", Duration = 3 })
-            return
-        end
-        local cam = workspace.CurrentCamera
-        local dir = cam.CFrame.LookVector * 450 + Vector3.new(0, 150, 0)
-        dropGrab(true, dir)
-        Rayfield:Notify({ Title = "brook hub", Content = "arremessei", Duration = 3 })
-    end,
-})
-TabCar:CreateButton({
-    Name = "SOLTAR CARRO",
-    Callback = function()
-        dropGrab(false)
-        Rayfield:Notify({ Title = "brook hub", Content = "soltei", Duration = 3 })
-    end,
-})
-TabCar:CreateParagraph({
-    Title = "como funciona",
-    Content = "o carro pego fica preso na sua frente com BodyPosition em todas as pecas e sem colisao.
-noclip do carro liga anti-gravidade automatico, senao ele cai pelo chao.",
-})
+section(pCar, "physics")
+toggle(pCar, "car noclip (atravessa parede)", false, function(v) S.CarNoclip = v end)
+toggle(pCar, "car float", false, function(v) S.CarFloat = v end)
+toggle(pCar, "car no gravity", false, function(v) S.CarNoGrav = v end)
+toggle(pCar, "car fly", false, function(v) S.CarFly = v end)
+slider(pCar, "car fly speed", 1, 20, 5, function(v) S.CarFlySpeed = v end)
+button(pCar, "reset car physics", function()
+    S.CarSpeed, S.CarNoclip, S.CarFloat = false, false, false
+    S.CarFly, S.CarNoGrav = false, false
+    local model = getVehicle()
+    if model then
+        clearCarMovers(model)
+        for _, p in next, carPartsOf(model) do p.CanCollide = true end
+    end
+    notify("carro resetado")
+end)
 
-TabEsp:CreateSection("geral")
-TabEsp:CreateToggle({
-    Name = "esp ligado", CurrentValue = false,
-    Callback = function(v)
-        ESP.Enabled = v
-        if not v then destroyESP() end
-    end,
-})
+section(pCar, "pegar carro na mao")
+slider(pCar, "raio de busca", 5, 60, 12, function(v) S.GrabRadius = v end)
+button(pCar, "PEGAR CARRO PERTO", function()
+    local model = findCarNear(S.GrabRadius)
+    if not model then return notify("nenhum carro no raio") end
+    if grabCar(model) then notify("peguei: " .. model.Name) end
+end)
+button(pCar, "ARREMESSAR CARRO", function()
+    if not grab.model then return notify("nao to segurando carro") end
+    local cam = workspace.CurrentCamera
+    dropGrab(true, cam.CFrame.LookVector * 450 + Vector3.new(0, 150, 0))
+    notify("arremessei")
+end)
+button(pCar, "SOLTAR CARRO", function()
+    dropGrab(false)
+    notify("soltei")
+end)
+hint(pCar, "noclip do carro liga anti-gravidade automatico.\nsenao ele cai pelo chao.")
+
+-- ---------------- ESP --------------------------------------
+section(pEsp, "geral")
+toggle(pEsp, "esp ligado", false, function(v)
+    ESP.Enabled = v
+    if not v then destroyESP() end
+end)
 if not hasDrawing then
-    TabEsp:CreateParagraph({
-        Title = "aviso",
-        Content = "executor sem Drawing API — box/esqueleto/tracer nao aparecem. chams e flame funcionam.",
-    })
+    hint(pEsp, "executor sem Drawing API — box/esqueleto/tracer nao aparecem.")
 end
 
-TabEsp:CreateSection("elementos")
-TabEsp:CreateToggle({ Name = "nick", CurrentValue = true, Callback = function(v) ESP.Nick = v bumpESP() end })
-TabEsp:CreateToggle({ Name = "distancia", CurrentValue = true, Callback = function(v) ESP.Dist = v bumpESP() end })
-TabEsp:CreateToggle({ Name = "barra de vida", CurrentValue = false, Callback = function(v) ESP.Health = v bumpESP() end })
-TabEsp:CreateToggle({ Name = "box 2d", CurrentValue = true, Callback = function(v) ESP.Box2D = v bumpESP() end })
-TabEsp:CreateToggle({ Name = "box 3d", CurrentValue = false, Callback = function(v) ESP.Box3D = v bumpESP() end })
-TabEsp:CreateToggle({ Name = "bordas L", CurrentValue = false, Callback = function(v) ESP.Corners = v bumpESP() end })
-TabEsp:CreateToggle({ Name = "esqueleto", CurrentValue = true, Callback = function(v) ESP.Skeleton = v bumpESP() end })
-TabEsp:CreateToggle({ Name = "tracer", CurrentValue = false, Callback = function(v) ESP.Tracer = v bumpESP() end })
-TabEsp:CreateToggle({ Name = "chams", CurrentValue = false, Callback = function(v) ESP.Chams = v bumpESP() end })
-TabEsp:CreateToggle({ Name = "flame", CurrentValue = false, Callback = function(v) ESP.Flame = v bumpESP() end })
+section(pEsp, "elementos")
+toggle(pEsp, "nick", true, function(v) ESP.Nick = v bumpESP() end)
+toggle(pEsp, "distancia", true, function(v) ESP.Dist = v bumpESP() end)
+toggle(pEsp, "barra de vida", false, function(v) ESP.Health = v bumpESP() end)
+toggle(pEsp, "box 2d", true, function(v) ESP.Box2D = v bumpESP() end)
+toggle(pEsp, "box 3d", false, function(v) ESP.Box3D = v bumpESP() end)
+toggle(pEsp, "bordas L", false, function(v) ESP.Corners = v bumpESP() end)
+toggle(pEsp, "esqueleto", true, function(v) ESP.Skeleton = v bumpESP() end)
+toggle(pEsp, "tracer", false, function(v) ESP.Tracer = v bumpESP() end)
+toggle(pEsp, "chams", false, function(v) ESP.Chams = v bumpESP() end)
+toggle(pEsp, "flame", false, function(v) ESP.Flame = v bumpESP() end)
 
-TabEsp:CreateSection("alcance")
-TabEsp:CreateSlider({
-    Name = "distancia maxima", Range = { 50, 2000 }, Increment = 10,
-    Suffix = " studs", CurrentValue = 600,
-    Callback = function(v) ESP.MaxDist = v end,
-})
+section(pEsp, "alcance")
+slider(pEsp, "distancia maxima", 50, 2000, 600, function(v) ESP.MaxDist = v end)
 
-TabEsp:CreateSection("cores")
-local function picker(name, key)
-    TabEsp:CreateColorPicker({
-        Name = name,
-        Color = C[key],
-        Callback = function(color)
-            C[key] = color
+section(pEsp, "cores")
+
+local function colorPicker(label, key)
+    local row = new("Frame", {
+        Parent = pEsp, Size = UDim2.new(1, 0, 0, 26),
+        BackgroundColor3 = PANEL, BorderSizePixel = 0, ZIndex = 5,
+    })
+    corner(row, 7)
+    new("TextLabel", {
+        Parent = row, Size = UDim2.new(1, -46, 1, 0), Position = UDim2.new(0, 12, 0, 0),
+        BackgroundTransparency = 1, Text = label, TextColor3 = TXT,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Font = Enum.Font.Gotham, TextSize = 11, ZIndex = 5,
+    })
+    local sw = new("Frame", {
+        Parent = row, Size = UDim2.new(0, 26, 0, 14), Position = UDim2.new(1, -34, 0.5, -7),
+        BackgroundColor3 = C[key], BorderSizePixel = 0, ZIndex = 5,
+    })
+    corner(sw, 3)
+
+    local function setch(i)
+        return function(v)
+            local c = C[key]
+            local r = math.floor(c.R * 255)
+            local g = math.floor(c.G * 255)
+            local b = math.floor(c.B * 255)
+            local n = math.floor(v)
+            if i == 1 then r = n elseif i == 2 then g = n else b = n end
+            C[key] = Color3.fromRGB(r, g, b)
+            sw.BackgroundColor3 = C[key]
             bumpESP()
-        end,
-    })
-end
-picker("cor da box", "box")
-picker("cor do nick", "nick")
-picker("cor da distancia", "dist")
-picker("cor do esqueleto", "skel")
-picker("cor do tracer", "tracer")
-picker("cor da vida", "hp")
-picker("cor do flame", "flame")
-
-TabEsp:CreateSection("mundo")
-TabEsp:CreateToggle({
-    Name = "fullbright", CurrentValue = false,
-    Callback = function(v)
-        if v then
-            S._oldBr, S._oldAm, S._oldOut = Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient
-            Lighting.Brightness = 3
-            Lighting.Ambient = Color3.fromRGB(200, 200, 200)
-            Lighting.OutdoorAmbient = Color3.fromRGB(200, 200, 200)
-        elseif S._oldBr then
-            Lighting.Brightness = S._oldBr
-            Lighting.Ambient = S._oldAm
-            Lighting.OutdoorAmbient = S._oldOut
         end
-    end,
-})
-
--- ============================================================
--- PAGE: tp
--- ============================================================
-local selected = nil
-local selectedName = nil
-
-TabTp:CreateSection("players")
-local tpDropdown = TabTp:CreateDropdown({
-    Name = "escolher player",
-    Options = {},
-    CurrentOption = {},
-    MultipleOptions = false,
-    Searchable = true,
-    Callback = function(option)
-        selectedName = option
-        selected = Players:FindFirstChild(option)
-    end,
-})
-TabTp:CreateButton({
-    Name = "atualizar lista",
-    Callback = function()
-        local opts = {}
-        for _, p in next, Players:GetPlayers() do
-            if p ~= LP then opts[#opts + 1] = p.Name end
-        end
-        if #opts == 0 then opts = { "(vazio)" } end
-        tpDropdown:Refresh(opts)
-    end,
-})
-TabTp:CreateButton({
-    Name = "teleportar pro player",
-    Callback = function()
-        local plr = selected or (selectedName and Players:FindFirstChild(selectedName))
-        local tr = rootOf(plr)
-        if tr then tpTo(tr.CFrame * CFrame.new(0, 0, 3)) end
-    end,
-})
-
-TabTp:CreateSection("posicao")
-TabTp:CreateButton({
-    Name = "teleportar pra mira (camera)",
-    Callback = function() tpTo(CFrame.new(aimPosition())) end,
-})
-TabTp:CreateButton({
-    Name = "salvar waypoint aqui",
-    Callback = function()
-        local root = getRoot()
-        if root then
-            waypoints[#waypoints + 1] = root.CFrame
-            if #waypoints > 6 then table.remove(waypoints, 1) end
-        end
-    end,
-})
-TabTp:CreateButton({
-    Name = "ir pro ultimo waypoint",
-    Callback = function()
-        if waypoints[#waypoints] then tpTo(waypoints[#waypoints]) end
-    end,
-})
-
--- ============================================================
--- PAGE: troll
--- ============================================================
-local statusPara = TabTroll:CreateParagraph({ Title = "status", Content = "pronto" })
-local function setStatus(msg)
-    pcall(function() statusPara:Set({ Title = "status", Content = tostring(msg) }) end)
+    end
+    slider(pEsp, "  R", 0, 255, math.floor(C[key].R * 255), setch(1))
+    slider(pEsp, "  G", 0, 255, math.floor(C[key].G * 255), setch(2))
+    slider(pEsp, "  B", 0, 255, math.floor(C[key].B * 255), setch(3))
 end
 
+colorPicker("cor da box", "box")
+colorPicker("cor do nick", "nick")
+colorPicker("cor da distancia", "dist")
+colorPicker("cor do esqueleto", "skel")
+colorPicker("cor do tracer", "tracer")
+colorPicker("cor da vida", "hp")
+colorPicker("cor do flame", "flame")
+
+section(pEsp, "mundo")
+toggle(pEsp, "fullbright", false, function(v)
+    if v then
+        S._oldBr, S._oldAm, S._oldOut = Lighting.Brightness, Lighting.Ambient, Lighting.OutdoorAmbient
+        Lighting.Brightness = 3
+        Lighting.Ambient = Color3.fromRGB(200, 200, 200)
+        Lighting.OutdoorAmbient = Color3.fromRGB(200, 200, 200)
+    elseif S._oldBr then
+        Lighting.Brightness = S._oldBr
+        Lighting.Ambient = S._oldAm
+        Lighting.OutdoorAmbient = S._oldOut
+    end
+end)
+
+-- ---------------- TP ---------------------------------------
+local tpSelected = nil
+
+section(pTp, "players")
+local tpList
+local function buildTpList()
+    if tpList then tpList:Destroy() end
+    tpList = new("Frame", { Parent = pTp, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ZIndex = 5 })
+    new("UIListLayout", { Parent = tpList, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
+
+    local sorted = {}
+    for _, p in next, Players:GetPlayers() do
+        if p ~= LP then sorted[#sorted + 1] = p end
+    end
+    table.sort(sorted, function(a, b) return a.Name:lower() < b.Name:lower() end)
+
+    for i, p in next, sorted do
+        local row = new("TextButton", {
+            Parent = tpList, Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = PANEL,
+            Text = "  " .. p.Name, TextColor3 = TXT,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            Font = Enum.Font.Gotham, TextSize = 11, BorderSizePixel = 0, ZIndex = 5,
+        })
+        corner(row, 6)
+        row.MouseButton1Click:Connect(function()
+            local tr = rootOf(p)
+            if tr then
+                tpTo(tr.CFrame * CFrame.new(0, 0, 3))
+                notify("tp: " .. p.Name)
+            end
+        end)
+    end
+    tpList.Size = UDim2.new(1, 0, 0, #sorted * 31)
+end
+button(pTp, "carregar / atualizar lista", buildTpList)
+
+section(pTp, "posicao")
+button(pTp, "teleportar pra mira (camera)", function() tpTo(CFrame.new(aimPosition())) end)
+button(pTp, "salvar waypoint aqui", function()
+    local root = getRoot()
+    if root then
+        waypoints[#waypoints + 1] = root.CFrame
+        if #waypoints > 6 then table.remove(waypoints, 1) end
+        notify("waypoint salvo")
+    end
+end)
+button(pTp, "ir pro ultimo waypoint", function()
+    if waypoints[#waypoints] then tpTo(waypoints[#waypoints]) end
+end)
+
+-- ---------------- TROLL ------------------------------------
 local trollSelected = nil
-local trollDropdown
+local trollRows = {}
 
-TabTroll:CreateSection("alvo")
-trollDropdown = TabTroll:CreateDropdown({
-    Name = "player alvo",
-    Options = {},
-    CurrentOption = {},
-    MultipleOptions = false,
-    Searchable = true,
-    Callback = function(option)
-        trollSelected = Players:FindFirstChild(option)
-        setStatus("alvo: " .. tostring(option))
-    end,
-})
-TabTroll:CreateButton({
-    Name = "atualizar lista",
-    Callback = function()
-        local opts = {}
-        for _, p in next, Players:GetPlayers() do
-            if p ~= LP then opts[#opts + 1] = p.Name end
-        end
-        if #opts == 0 then opts = { "(vazio)" } end
-        trollDropdown:Refresh(opts)
-        setStatus(#opts .. " players")
-    end,
+local selLbl = new("TextLabel", {
+    Parent = pTroll, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
+    Text = "alvo: nenhum", TextColor3 = MUTED,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 5,
 })
 
-TabTroll:CreateSection("acoes")
-TabTroll:CreateButton({
-    Name = "tp pra ele",
-    Callback = function()
-        if not trollSelected then return setStatus("seleciona um player") end
-        local tr = rootOf(trollSelected)
-        if tr then
-            tpTo(tr.CFrame * CFrame.new(0, 0, 3))
-            setStatus("tp: " .. trollSelected.Name)
-        end
-    end,
-})
-TabTroll:CreateButton({
-    Name = "seguir",
-    Callback = function()
-        if not trollSelected then return setStatus("seleciona um player") end
-        S.FollowTarget = trollSelected
-        S.OrbitTarget = nil
-        setStatus("seguindo " .. trollSelected.Name)
-    end,
-})
-TabTroll:CreateButton({
-    Name = "orbitar",
-    Callback = function()
-        if not trollSelected then return setStatus("seleciona um player") end
-        S.OrbitTarget = trollSelected
-        S.FollowTarget = nil
-        setStatus("orbitando " .. trollSelected.Name)
-    end,
-})
-TabTroll:CreateButton({
-    Name = "parar de seguir",
-    Callback = function()
-        S.FollowTarget = nil
-        S.OrbitTarget = nil
-        setStatus("parei")
-    end,
-})
-TabTroll:CreateButton({
-    Name = "fling (ram)",
-    Callback = function()
-        if not trollSelected then return setStatus("seleciona um player") end
-        local tr = rootOf(trollSelected)
-        local myRoot = rootOf(LP)
-        local myChar = getChar()
-        if not (tr and myRoot) then return setStatus("fling: sem root") end
-        for _, d in next, myChar:GetDescendants() do
-            if d:IsA("BasePart") then d.CanCollide = true end
-        end
-        myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 0.6)
-        for _ = 1, 25 do
-            myRoot.AssemblyAngularVelocity = Vector3.new(5e4, 5e4, 5e4)
-            myRoot.AssemblyLinearVelocity = Vector3.new(math.random(-60, 60), 12, math.random(-60, 60))
-            RunService.Heartbeat:Wait()
-        end
-        myRoot.AssemblyAngularVelocity = Vector3.zero
-        setStatus("fling: aplicado em " .. trollSelected.Name)
-    end,
-})
-TabTroll:CreateButton({
-    Name = "fling aura",
-    Callback = function()
-        local myRoot = rootOf(LP)
-        if not myRoot then return end
-        local n = 0
-        for _, plr in next, Players:GetPlayers() do
-            if plr ~= LP then
-                local tr = rootOf(plr)
-                if tr and (tr.Position - myRoot.Position).Magnitude <= S.AuraRadius then
-                    n = n + 1
-                    myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.0)
-                    for _ = 1, 8 do
-                        myRoot.AssemblyAngularVelocity = Vector3.new(5e4, 5e4, 5e4)
-                        RunService.Heartbeat:Wait()
-                    end
-                    myRoot.AssemblyAngularVelocity = Vector3.zero
-                end
+local function paintRows()
+    for plr, row in next, trollRows do
+        if row and row.Parent then
+            if plr == trollSelected then
+                row.BackgroundColor3 = ACCENT
+                row.TextColor3 = Color3.fromRGB(255, 255, 255)
+            else
+                row.BackgroundColor3 = PANEL
+                row.TextColor3 = TXT
             end
         end
-        setStatus("aura: " .. n .. " players")
-    end,
-})
-TabTroll:CreateButton({
-    Name = "copiar aparencia",
-    Callback = function()
-        if not trollSelected then return setStatus("seleciona um player") end
-        local myChar = getChar()
-        local tChar = trollSelected.Character
-        local myHum = getHum()
-        local tHum = tChar and tChar:FindFirstChildOfClass("Humanoid")
-        if not (myChar and tChar and myHum and tHum) then return setStatus("aparencia: faltou char") end
-        local ok = false
-        pcall(function()
-            myHum:ApplyDescription(tHum:GetAppliedDescription())
-            ok = true
-        end)
-        if not ok then
-            pcall(function()
-                for _, cls in next, { "Shirt", "Pants" } do
-                    local src = tChar:FindFirstChildOfClass(cls)
-                    local dst = myChar:FindFirstChildOfClass(cls)
-                    if src then
-                        if not dst then
-                            dst = Instance.new(cls)
-                            dst.Parent = myChar
-                        end
-                        if cls == "Shirt" then
-                            dst.ShirtTemplate = src.ShirtTemplate
-                        else
-                            dst.PantsTemplate = src.PantsTemplate
-                        end
-                    end
-                end
-                local sBC = tChar:FindFirstChildOfClass("BodyColors")
-                local dBC = myChar:FindFirstChildOfClass("BodyColors")
-                if sBC and dBC then
-                    for _, p in next, {
-                        "HeadColor", "TorsoColor", "LeftArmColor",
-                        "RightArmColor", "LeftLegColor", "RightLegColor",
-                    } do dBC[p] = sBC[p] end
-                end
-            end)
-        end
-        setStatus(ok and "aparencia: description" or "aparencia: roupa/cor")
-    end,
-})
-TabTroll:CreateButton({
-    Name = "spectate",
-    Callback = function()
-        if not trollSelected then return setStatus("seleciona um player") end
-        local tHum = trollSelected.Character and trollSelected.Character:FindFirstChildOfClass("Humanoid")
-        if tHum then
-            workspace.CurrentCamera.CameraSubject = tHum
-            workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
-            setStatus("camera em " .. trollSelected.Name)
-        end
-    end,
-})
-TabTroll:CreateButton({
-    Name = "camera voltar",
-    Callback = function()
-        local myHum = getHum()
-        if myHum then workspace.CurrentCamera.CameraSubject = myHum end
-        setStatus("camera de volta")
-    end,
-})
-
-TabTroll:CreateSection("carregar player")
-TabTroll:CreateButton({
-    Name = "CARREGAR",
-    Callback = function()
-        if not trollSelected then return setStatus("seleciona um player") end
-        carryTarget = trollSelected
-        setStatus("carry: " .. attemptCarry(trollSelected))
-    end,
-})
-TabTroll:CreateButton({
-    Name = "SOLTAR",
-    Callback = function()
-        releaseCarry()
-        setStatus("carry: soltei")
-    end,
-})
-
-TabTroll:CreateSection("captura de remote")
-TabTroll:CreateParagraph({
-    Title = "como usar",
-    Content = "1. liga o sniffer\n2. pega alguem no colo na mao, normal\n3. toca CAPTURAR\n4. CARREGAR passa a usar esse remote",
-})
-TabTroll:CreateButton({
-    Name = "CAPTURAR",
-    Callback = function()
-        local lc = genv().BrookLastRemote
-        if not lc or not lc.remote then return setStatus("captura: log vazio") end
-        genv().BrookCapture = { remote = lc.remote, args = lc.args }
-        setStatus("capturado: " .. lc.remote.Name)
-    end,
-})
-TabTroll:CreateButton({
-    Name = "replay no alvo",
-    Callback = function()
-        if not trollSelected then return setStatus("seleciona um player") end
-        setStatus(replayCapture(trollSelected) and "replay enviado" or "captura: nada salvo")
-    end,
-})
-TabTroll:CreateButton({
-    Name = "limpar captura",
-    Callback = function()
-        genv().BrookCapture = nil
-        setStatus("captura limpa")
-    end,
-})
-
-TabTroll:CreateSection("sniffer")
-local logPara = TabTroll:CreateParagraph({ Title = "log", Content = "(vazio)" })
-local remoteLog = {}
-local snifferOn = false
-local logAcc = 0
-
-TabTroll:CreateToggle({
-    Name = "sniffer ligado", CurrentValue = false,
-    Callback = function(v)
-        snifferOn = v
-        setStatus("sniffer " .. (v and "on" or "off"))
-    end,
-})
-TabTroll:CreateButton({
-    Name = "limpar log",
-    Callback = function()
-        remoteLog = {}
-        pcall(function() logPara:Set({ Title = "log", Content = "(vazio)" }) end)
-    end,
-})
-
-local snifferReady = false
-do
-    pcall(function()
-        local hookMM = hookmetamethod
-        local getNamecall = getnamecallmethod
-        if typeof(hookMM) ~= "function" or typeof(getNamecall) ~= "function" then return end
-        local old
-        old = hookMM(game, "__namecall", function(self, ...)
-            local method = getNamecall()
-            if snifferOn and (method == "FireServer" or method == "InvokeServer") then
-                local args = { ... }
-                genv().BrookLastRemote = { remote = self, args = args }
-                local shown = {}
-                for i = 1, math.min(#args, 2) do shown[i] = tostring(args[i]) end
-                table.insert(remoteLog, 1, self.Name .. " " .. table.concat(shown, ", "))
-                if #remoteLog > 20 then table.remove(remoteLog) end
-            end
-            return old(self, ...)
-        end)
-        snifferReady = true
-    end)
+    end
 end
 
-if not snifferReady then
-    TabTroll:CreateParagraph({
-        Title = "sniffer",
-        Content = "executor sem hookmetamethod — sniffer indisponivel.",
+local function selectPlayer(plr)
+    trollSelected = (trollSelected == plr) and nil or plr
+    selLbl.Text = trollSelected and ("alvo: " .. trollSelected.Name) or "alvo: nenhum"
+    paintRows()
+end
+
+section(pTroll, "selecionar player")
+
+local trollList
+local function buildTrollList()
+    if trollList then trollList:Destroy() end
+    trollRows = {}
+    trollList = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ZIndex = 5 })
+    new("UIListLayout", { Parent = trollList, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder })
+
+    local sorted = {}
+    for _, p in next, Players:GetPlayers() do
+        if p ~= LP then sorted[#sorted + 1] = p end
+    end
+    table.sort(sorted, function(a, b) return a.Name:lower() < b.Name:lower() end)
+
+    for _, p in next, sorted do
+        local row = new("TextButton", {
+            Parent = trollList, Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = PANEL,
+            Text = "  " .. p.Name, TextColor3 = TXT,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            Font = Enum.Font.Gotham, TextSize = 11, BorderSizePixel = 0, ZIndex = 5,
+        })
+        corner(row, 6)
+        row.MouseButton1Click:Connect(function() selectPlayer(p) end)
+        trollRows[p] = row
+    end
+    trollList.Size = UDim2.new(1, 0, 0, #sorted * 31)
+    paintRows()
+    notify(#sorted .. " players na lista")
+end
+
+button(pTroll, "carregar / atualizar lista", buildTrollList)
+
+section(pTroll, "acoes")
+
+local gridTroll = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 150), BackgroundTransparency = 1, ZIndex = 5 })
+new("UIGridLayout", {
+    Parent = gridTroll,
+    CellSize = UDim2.new(0, 128, 0, 30),
+    CellPadding = UDim2.new(0, 4, 0, 4),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+})
+
+local function actBtn(label, fn)
+    local b = new("TextButton", {
+        Parent = gridTroll, BackgroundColor3 = PANEL2, Text = label, TextColor3 = TXT,
+        Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0,
+        AutoButtonColor = false, ZIndex = 5,
     })
+    corner(b, 7)
+    new("UIStroke", { Parent = b, Color = ACCENT, Thickness = 1, Transparency = 0.7 })
+    b.MouseButton1Click:Connect(function()
+        if not trollSelected then return notify("seleciona um player") end
+        local ok, err = pcall(fn)
+        if not ok then notify("erro: " .. tostring(err)) end
+    end)
+    return b
 end
 
-TabTroll:CreateSection("ajuste")
-TabTroll:CreateSlider({
-    Name = "aura alcance", Range = { 5, 100 }, Increment = 1,
-    Suffix = " studs", CurrentValue = 25,
-    Callback = function(v) S.AuraRadius = v end,
-})
+actBtn("tp pra ele", function()
+    local tr = rootOf(trollSelected)
+    if tr then
+        tpTo(tr.CFrame * CFrame.new(0, 0, 3))
+        notify("tp: " .. trollSelected.Name)
+    end
+end)
+actBtn("seguir", function()
+    S.FollowTarget = trollSelected
+    S.OrbitTarget = nil
+    notify("seguindo")
+end)
+actBtn("orbitar", function()
+    S.OrbitTarget = trollSelected
+    S.FollowTarget = nil
+    notify("orbitando")
+end)
+actBtn("parar de seguir", function()
+    S.FollowTarget = nil
+    S.OrbitTarget = nil
+    notify("parei")
+end)
+actBtn("fling (ram)", function()
+    local tr = rootOf(trollSelected)
+    local myRoot = rootOf(LP)
+    local myChar = getChar()
+    if not (tr and myRoot) then return notify("sem root") end
+    for _, d in next, myChar:GetDescendants() do
+        if d:IsA("BasePart") then d.CanCollide = true end
+    end
+    myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 0.6)
+    for _ = 1, 25 do
+        myRoot.AssemblyAngularVelocity = Vector3.new(5e4, 5e4, 5e4)
+        myRoot.AssemblyLinearVelocity = Vector3.new(math.random(-60, 60), 12, math.random(-60, 60))
+        RunService.Heartbeat:Wait()
+    end
+    myRoot.AssemblyAngularVelocity = Vector3.zero
+    notify("fling aplicado")
+end)
+actBtn("fling aura", function()
+    local myRoot = rootOf(LP)
+    if not myRoot then return end
+    local n = 0
+    for _, plr in next, Players:GetPlayers() do
+        if plr ~= LP then
+            local tr = rootOf(plr)
+            if tr and (tr.Position - myRoot.Position).Magnitude <= S.AuraRadius then
+                n = n + 1
+                myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.0)
+                for _ = 1, 8 do
+                    myRoot.AssemblyAngularVelocity = Vector3.new(5e4, 5e4, 5e4)
+                    RunService.Heartbeat:Wait()
+                end
+                myRoot.AssemblyAngularVelocity = Vector3.zero
+            end
+        end
+    end
+    notify("aura: " .. n .. " players")
+end)
+actBtn("copiar aparencia", function()
+    local myChar = getChar()
+    local tChar = trollSelected.Character
+    local myHum = getHum()
+    local tHum = tChar and tChar:FindFirstChildOfClass("Humanoid")
+    if not (myChar and tChar and myHum and tHum) then return notify("faltou char") end
+    local ok = false
+    pcall(function()
+        myHum:ApplyDescription(tHum:GetAppliedDescription())
+        ok = true
+    end)
+    if not ok then
+        pcall(function()
+            for _, cls in next, { "Shirt", "Pants" } do
+                local src = tChar:FindFirstChildOfClass(cls)
+                local dst = myChar:FindFirstChildOfClass(cls)
+                if src then
+                    if not dst then
+                        dst = Instance.new(cls)
+                        dst.Parent = myChar
+                    end
+                    if cls == "Shirt" then
+                        dst.ShirtTemplate = src.ShirtTemplate
+                    else
+                        dst.PantsTemplate = src.PantsTemplate
+                    end
+                end
+            end
+        end)
+    end
+    notify(ok and "aparencia: description" or "aparencia: roupa/cor")
+end)
+actBtn("spectate", function()
+    local tHum = trollSelected.Character and trollSelected.Character:FindFirstChildOfClass("Humanoid")
+    if tHum then
+        workspace.CurrentCamera.CameraSubject = tHum
+        workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+        notify("camera em " .. trollSelected.Name)
+    end
+end)
+actBtn("camera voltar", function()
+    local myHum = getHum()
+    if myHum then workspace.CurrentCamera.CameraSubject = myHum end
+    notify("camera de volta")
+end)
+
+section(pTroll, "ajuste")
+slider(pTroll, "aura alcance", 5, 100, 25, function(v) S.AuraRadius = v end)
 
 -- ============================================================
 -- INPUT
@@ -1795,7 +2047,6 @@ genv().BrookHub = {
         pcall(clearGhost)
         pcall(releaseCarry)
         pcall(function() PadGui:Destroy() end)
-        pcall(function() Rayfield:Destroy() end)
         local hum = getHum()
         if hum then
             hum.WalkSpeed = 16
