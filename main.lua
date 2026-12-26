@@ -1429,9 +1429,6 @@ end
 
 local FOV = { Enabled = false, Value = 70, Old = nil }
 local Spin = { Enabled = false, Speed = 5 }
-local Hover = { y = nil, vel = nil }
-local hoverVel = nil
-local hoverVel = nil
 
 function applyFov()
     local cam = workspace.CurrentCamera
@@ -1481,14 +1478,17 @@ local function applyGhost()
     if not char then return end
     for _, d in next, char:GetDescendants() do
         if d:IsA("BasePart") then
-            if ghostCache[d] == nil and d.Transparency ~= 1 then ghostCache[d] = d.Transparency end
-            if d.Transparency ~= 1 then d.Transparency = 1 end
+            if ghostCache[d] == nil then ghostCache[d] = d.Transparency end
+            d.Transparency = 1
             d.LocalTransparencyModifier = 1
+            d.CastShadow = false
         elseif d:IsA("Decal") or d:IsA("Texture") then
             if ghostCache[d] == nil then ghostCache[d] = d.Transparency end
-            if d.Transparency ~= 1 then d.Transparency = 1 end
-        elseif d:IsA("Highlight") then
-            d:Destroy()
+            d.Transparency = 1
+        elseif d:IsA("BillboardGui") or d:IsA("Highlight") or d:IsA("ParticleEmitter")
+            or d:IsA("Trail") or d:IsA("Beam") then
+            ghostCache[d] = true
+            d.Enabled = false
         end
     end
     local hum = char:FindFirstChildOfClass("Humanoid")
@@ -1501,7 +1501,13 @@ end
 local function clearGhost()
     for obj, t in next, ghostCache do
         if typeof(obj) == "Instance" and obj.Parent then
-            pcall(function() obj.Transparency = t end)
+            if t == true then
+                pcall(function() obj.Enabled = true end)
+            else
+                pcall(function() obj.Transparency = t end)
+            end
+            pcall(function() obj.LocalTransparencyModifier = 0 end)
+            pcall(function() obj.CastShadow = true end)
         end
     end
     ghostCache = {}
@@ -2409,12 +2415,15 @@ track(UserInputService.InputChanged:Connect(function(input)
     )
 end))
 
--- espaco sobe enquanto o hover esta ligado
-track(UserInputService.InputBegan:Connect(function(input, gp)
-    if gp or not S.Hover then return end
-    if input.KeyCode == Enum.KeyCode.Space then
-        Hover.y = (Hover.y or 0) + 8
-    end
+-- cada pedido de pulo vira um degrau quando o hover esta ligado
+track(UserInputService.JumpRequest:Connect(function()
+    if not S.Hover or S.Fly then return end
+    local hum = getHum()
+    local root = getRoot()
+    if not (hum and root) then return end
+    if hum.FloorMaterial ~= Enum.Material.Air then return end
+    local v = root.AssemblyLinearVelocity
+    root.AssemblyLinearVelocity = Vector3.new(v.X, 40, v.Z)
 end))
 
 -- ============================================================
@@ -2459,6 +2468,14 @@ toggle(pPlayer, "ghost (invisivel real)", false, function(v)
         if hum then S._nd, S._hd = hum.NameDisplayDistance, hum.HealthDisplayDistance end
         ghostCache = {}
         S.Ghost = true
+        local n = 0
+        local char = getChar()
+        if char then
+            for _, d in next, char:GetDescendants() do
+                if d:IsA("BasePart") then n = n + 1 end
+            end
+        end
+        print("[brook] ghost on, " .. n .. " partes")
     else
         S.Ghost = false
         clearGhost()
@@ -2486,19 +2503,21 @@ section(pFly, "fly — controle")
 hint(pFly, "arrasta a alca do pad pra mover ele onde quiser.\n^ sobe   v desce   < > strafe")
 
 section(pFly, "fly — pulo no ar")
-toggle(pFly, "pulo no ar (hover)", false, function(v)
+toggle(pFly, "pular sem cair", false, function(v)
     S.Hover = v
-    if not v then Hover.y = nil end
-    notify(v and "pula e fica no ar" or "hover desligado")
+    notify(v and "pula e fica no ar" or "gravidade normal")
 end)
-slider(pFly, "velocidade no ar", 8, 120, 20, function(v) S.HoverSpeed = v end)
-button(pFly, "subir", function()
-    Hover.y = (Hover.y or (getRoot() and getRoot().Position.Y) or 0) + 8
+button(pFly, "subir um degrau", function()
+    local root = getRoot()
+    if not root then return end
+    root.AssemblyLinearVelocity = Vector3.new(0, 40, 0)
 end)
-button(pFly, "descer", function()
-    Hover.y = (Hover.y or (getRoot() and getRoot().Position.Y) or 0) - 8
+button(pFly, "descer um degrau", function()
+    local root = getRoot()
+    if not root then return end
+    root.AssemblyLinearVelocity = Vector3.new(0, -18, 0)
 end)
-hint(pFly, "liga, aperta espaco pra subir e anda com o analogico.\nvoce fica flutuando na altura e anda no ar como no chao.")
+hint(pFly, "pula normal. nao desce mais, e cada pulo sobe um degrau.\nnao mexe no seu andar nem no estado do personagem.")
 
 -- ---------------- CAR --------------------------------------
 section(pCar, "speed")
@@ -3406,28 +3425,13 @@ track(RunService.Heartbeat:Connect(function(dt)
         if hum.PlatformStand then hum.PlatformStand = false end
     end
 
-    -- pulo no ar (hover): anda no ar como se estivesse no chao
+    -- pulo sem cair: cada pulo sobe um degrau e voce nao desce
     if S.Hover and not S.Fly then
-        if not Hover.y then Hover.y = root.Position.Y + 10 end
-        if not hoverVel then
-            hoverVel = Instance.new("BodyVelocity")
-            hoverVel.Name = "BrookHover"
-            hoverVel.MaxForce = Vector3.new(1e6, 1e6, 1e6)
-            hoverVel.Velocity = Vector3.zero
+        local v = root.AssemblyLinearVelocity
+        if v.Y < 0 then
+            root.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z)
         end
-        hoverVel.Parent = root
-        local md = hum.MoveDirection
-        local speed = S.HoverSpeed or 20
-        local dy = (Hover.y - root.Position.Y) * 10
-        hoverVel.Velocity = Vector3.new(md.X * speed, math.clamp(dy, -60, 60), md.Z * speed)
         if hum.PlatformStand then hum.PlatformStand = false end
-        if hum:GetState() ~= Enum.HumanoidStateType.Running then
-            pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-        end
-    elseif hoverVel then
-        hoverVel:Destroy()
-        hoverVel = nil
-        Hover.y = nil
     end
 
     -- anti fling / void
