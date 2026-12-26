@@ -1429,6 +1429,8 @@ end
 
 local FOV = { Enabled = false, Value = 70, Old = nil }
 local Spin = { Enabled = false, Speed = 5 }
+local Hover = { y = nil }
+local hoverVel = nil
 
 function applyFov()
     local cam = workspace.CurrentCamera
@@ -1594,99 +1596,6 @@ local function dropAntiGrav(parts)
         local f = p:FindFirstChild("BrookCarGrav")
         if f then f:Destroy() end
     end
-end
-
--- ---------------- grab car --------------------------------
-local grab = { model = nil, hold = nil }
-
-local function findCarNear(radius)
-    local myRoot = getRoot()
-    if not myRoot then return nil end
-    local best, bestD
-    for _, m in next, workspace:GetDescendants() do
-        if m:IsA("Model") and m ~= getChar() then
-            if m:FindFirstChildWhichIsA("VehicleSeat", true) then
-                local ok, cf = pcall(function() return (m:GetBoundingBox()) end)
-                if ok and cf then
-                    local d = (cf.Position - myRoot.Position).Magnitude
-                    if d <= radius and (not bestD or d < bestD) then
-                        best, bestD = m, d
-                    end
-                end
-            end
-        end
-    end
-    return best
-end
-
-local function dropGrab(thrown, dir)
-    local model = grab.model
-    local parts = carPartsOf(model)
-    if thrown and model then
-        for _, p in next, parts do
-            local bp = p:FindFirstChild("BrookCarPos")
-            if bp then bp:Destroy() end
-            local bv = moverFor(p, "BrookCarVel", "BodyVelocity")
-            bv.Velocity = dir or Vector3.new(0, 120, 0)
-        end
-        task.delay(1.2, function()
-            for _, p in next, parts do
-                local bv = p:FindFirstChild("BrookCarVel")
-                if bv then pcall(function() bv:Destroy() end) end
-            end
-        end)
-    end
-    if grab.hold then pcall(function() grab.hold:Destroy() end) end
-    if model then
-        for _, p in next, parts do
-            local bp = p:FindFirstChild("BrookCarPos")
-            if bp then pcall(function() bp:Destroy() end) end
-            pcall(function() p.CanCollide = true end)
-        end
-    end
-    grab.hold = nil
-    grab.model = nil
-end
-
-local function grabCar(model)
-    if not model then return false end
-    dropGrab(false)
-    local myRoot = getRoot()
-    if not myRoot then return false end
-
-    local hold = Instance.new("Part")
-    hold.Name = "BrookHold"
-    hold.Size = Vector3.new(1, 1, 1)
-    hold.Transparency = 1
-    hold.CanCollide = false
-    hold.Massless = true
-    hold.Anchored = false
-    hold.Parent = workspace
-
-    local weld = Instance.new("Weld")
-    weld.Part0 = myRoot
-    weld.Part1 = hold
-    weld.C0 = CFrame.new(0, 1, -6)
-    weld.Parent = hold
-
-    grab.hold = hold
-    grab.model = model
-    return true
-end
-
-local function grabStep()
-    if not (grab.model and grab.hold) then return end
-    local parts = carPartsOf(grab.model)
-    local base = grab.model.PrimaryPart
-    if not base then base = parts[1] end
-    if not base then return end
-
-    local bp = moverFor(base, "BrookCarPos", "BodyPosition")
-    bp.Position = grab.hold.Position
-    bp.MaxForce = Vector3.new(1e7, 1e7, 1e7)
-
-    for _, p in next, parts do p.CanCollide = false end
-    antiGrav(parts)
 end
 
 -- ============================================================
@@ -2422,8 +2331,7 @@ track(UserInputService.JumpRequest:Connect(function()
     local root = getRoot()
     if not (hum and root) then return end
     if hum.FloorMaterial ~= Enum.Material.Air then return end
-    local v = root.AssemblyLinearVelocity
-    root.AssemblyLinearVelocity = Vector3.new(v.X, 40, v.Z)
+    Hover.y = (Hover.y or root.Position.Y) + 11
 end))
 
 -- ============================================================
@@ -2578,23 +2486,6 @@ button(pCar, "TESTAR CARRO (ver no f9)", function()
     notify("f9: " .. model.Name .. " / " .. parts .. " parts")
 end)
 
-section(pCar, "pegar carro na mao")
-slider(pCar, "raio de busca", 5, 60, 12, function(v) S.GrabRadius = v end)
-button(pCar, "PEGAR CARRO PERTO", function()
-    local model = findCarNear(S.GrabRadius)
-    if not model then return notify("nenhum carro no raio") end
-    if grabCar(model) then notify("peguei: " .. model.Name) end
-end)
-button(pCar, "ARREMESSAR CARRO", function()
-    if not grab.model then return notify("nao to segurando carro") end
-    local cam = workspace.CurrentCamera
-    dropGrab(true, cam.CFrame.LookVector * 450 + Vector3.new(0, 150, 0))
-    notify("arremessei")
-end)
-button(pCar, "SOLTAR CARRO", function()
-    dropGrab(false)
-    notify("soltei")
-end)
 hint(pCar, "noclip do carro liga anti-gravidade automatico.\nsenao ele cai pelo chao.")
 
 -- ---------------- ESP --------------------------------------
@@ -3667,13 +3558,32 @@ track(RunService.Heartbeat:Connect(function(dt)
         if hum.PlatformStand then hum.PlatformStand = false end
     end
 
-    -- pulo sem cair: cada pulo sobe um degrau e voce nao desce
+    -- pulo sem cair: segura a altura com forca so no Y
     if S.Hover and not S.Fly then
-        local v = root.AssemblyLinearVelocity
-        if v.Y < 0 then
-            root.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z)
+        if hum.FloorMaterial ~= Enum.Material.Air then
+            Hover.y = nil
+            if hoverVel then hoverVel:Destroy() hoverVel = nil end
+        else
+            local vy = root.AssemblyLinearVelocity.Y
+            if not Hover.y and vy <= 0 then
+                Hover.y = root.Position.Y
+            end
+            if Hover.y then
+                if not hoverVel then
+                    hoverVel = Instance.new("BodyVelocity")
+                    hoverVel.Name = "BrookHover"
+                    hoverVel.MaxForce = Vector3.new(0, 1e6, 0)
+                    hoverVel.Velocity = Vector3.zero
+                end
+                hoverVel.Parent = root
+                hoverVel.Velocity = Vector3.new(0, (Hover.y - root.Position.Y) * 12, 0)
+            end
         end
         if hum.PlatformStand then hum.PlatformStand = false end
+    elseif hoverVel then
+        hoverVel:Destroy()
+        hoverVel = nil
+        Hover.y = nil
     end
 
     -- anti fling / void
@@ -3768,7 +3678,6 @@ track(RunService.Heartbeat:Connect(function(dt)
     end
 
     -- vehicle
-    if grab.model and grab.hold then grabStep() end
 
     local model, seat = getVehicle()
     if model then
@@ -3869,7 +3778,6 @@ genv().BrookHub = {
         for _, c in next, connections do pcall(function() c:Disconnect() end) end
         connections = {}
         if flyVel then pcall(function() flyVel:Destroy() end) end
-        pcall(function() dropGrab(false) end)
         pcall(clearCarAll)
         destroyESP()
         pcall(clearObjEsp)
