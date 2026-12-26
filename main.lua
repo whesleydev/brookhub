@@ -95,7 +95,7 @@ end
 -- ============================================================
 -- UI
 -- ============================================================
-local TAB_NAMES = { "player", "fly", "car", "esp", "tp", "troll", "extra", "dash", "config" }
+local TAB_NAMES = { "player", "fly", "car", "esp", "troll", "dash", "config" }
 local TABS = {}
 local Rayfield, RFWindow, MODE = nil, nil, "custom"
 
@@ -2422,12 +2422,9 @@ local pCar    = makeTab("car")
 print("[brook] tab car -> " .. tostring(pCar ~= nil))
 local pEsp    = makeTab("esp")
 print("[brook] tab esp -> " .. tostring(pEsp ~= nil))
-local pTp     = makeTab("tp")
-print("[brook] tab tp -> " .. tostring(pTp ~= nil))
-local pTroll  = makeTab("troll")
-print("[brook] tab troll -> " .. tostring(pTroll ~= nil))
-local pExtra  = makeTab("extra")
-print("[brook] tab extra -> " .. tostring(pExtra ~= nil))
+local pMisc   = makeTab("troll")
+print("[brook] tab troll -> " .. tostring(pMisc ~= nil))
+local pTp, pTroll, pExtra = pMisc, pMisc, pMisc
 local pDash   = makeTab("dash")
 local pConfig = makeTab("config")
 print("[brook] tab dash -> " .. tostring(pDash ~= nil))
@@ -2649,7 +2646,7 @@ end)
 -- ---------------- TP ---------------------------------------
 local tpSelected = nil
 
-section(pTp, "players")
+section(pTp, "teleporte — players")
 
 local tpTarget
 
@@ -2672,7 +2669,7 @@ button(pTp, "ESCOLHER PLAYER", function()
     end)
 end)
 
-section(pTp, "posicao")
+section(pTp, "teleporte — posicao")
 button(pTp, "teleportar pra mira (camera)", function() tpTo(CFrame.new(aimPosition())) end)
 button(pTp, "salvar waypoint aqui", function()
     local root = getRoot()
@@ -2697,7 +2694,7 @@ local function selectPlayer(plr)
     end
 end
 
-section(pTroll, "selecionar player")
+section(pTroll, "troll — escolher alvo")
 
 if MODE == "custom" then
     selLbl = new("TextLabel", {
@@ -2722,7 +2719,7 @@ button(pTroll, "ESCOLHER PLAYER", function()
     end)
 end)
 
-section(pTroll, "acoes")
+section(pTroll, "troll — acoes")
 
 local gridTroll
 if MODE == "custom" then
@@ -2865,12 +2862,12 @@ actBtn("camera voltar", function()
     notify("camera de volta")
 end)
 
-section(pTroll, "ajuste")
+section(pTroll, "troll — ajuste")
 slider(pTroll, "aura alcance", 5, 100, 25, function(v) S.AuraRadius = v end)
 
 
 -- ---------------- EXTRA ------------------------------------
-section(pExtra, "crosshair")
+section(pExtra, "extras — crosshair")
 toggle(pExtra, "crosshair custom", false, function(v)
     CH.Enabled = v
     if v then
@@ -2896,7 +2893,7 @@ slider(pExtra, "cor B", 0, 255, 255, function(v)
     if CH.Enabled then refreshCrosshair() end
 end)
 
-section(pExtra, "camera")
+section(pExtra, "extras — camera")
 toggle(pExtra, "fov changer", false, function(v)
     local cam = workspace.CurrentCamera
     if v then
@@ -2914,7 +2911,7 @@ end)
 
 
 
-section(pExtra, "auto work")
+section(pExtra, "extras — auto work")
 button(pExtra, "AUTOWORK (prompts perto)", function()
     Brook.Job.AutoWork({ "work", "job", "order", "cook", "deliver", "serve" }, 120)
     notify("autowork ligado")
@@ -2929,7 +2926,7 @@ button(pExtra, "auto eat on", function()
     notify("procurando comida perto")
 end)
 
-section(pExtra, "brook api")
+section(pExtra, "extras — brook api")
 button(pExtra, "contar remotes do jogo", function()
     local list = Brook.Debug.ListRemotes()
     notify(#list .. " remotes encontrados")
