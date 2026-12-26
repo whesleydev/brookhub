@@ -2541,6 +2541,43 @@ button(pCar, "reset car physics", function()
     notify("carro resetado")
 end)
 
+section(pCar, "dirigir")
+
+toggle(pCar, "dirigir com a camera", false, function(v)
+    S.CarDrive = v
+    local model = getVehicle()
+    if not model then notify("senta num carro primeiro") end
+end)
+slider(pCar, "velocidade da direcao", 20, 300, 90, function(v) S.CarDriveSpeed = v end)
+button(pCar, "TESTAR CARRO (ver no f9)", function()
+    local model, seat = getVehicle()
+    if not model then
+        print("[brook] carro: nenhum. hum.SeatPart = " .. tostring(getHum() and getHum().SeatPart))
+        notify("nao to em nenhum carro")
+        return
+    end
+    local parts, anchored, scripts = 0, 0, 0
+    for _, d in next, model:GetDescendants() do
+        if d:IsA("BasePart") then
+            parts = parts + 1
+            if d.Anchored then anchored = anchored + 1 end
+        elseif d:IsA("Script") or d:IsA("ModuleScript") then
+            scripts = scripts + 1
+        end
+    end
+    print("[brook] carro: " .. model.Name ..
+        " | parts " .. parts ..
+        " | anchored " .. anchored ..
+        " | scripts " .. scripts ..
+        " | seat " .. tostring(seat and seat.Name))
+    local base = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+    if base then
+        local ok, owner = pcall(function() return base:GetNetworkOwnership() end)
+        print("[brook] carro: primary " .. base.Name .. " | owner " .. tostring(ok and owner or "?"))
+    end
+    notify("f9: " .. model.Name .. " / " .. parts .. " parts")
+end)
+
 section(pCar, "pegar carro na mao")
 slider(pCar, "raio de busca", 5, 60, 12, function(v) S.GrabRadius = v end)
 button(pCar, "PEGAR CARRO PERTO", function()
@@ -3736,6 +3773,7 @@ track(RunService.Heartbeat:Connect(function(dt)
     local model, seat = getVehicle()
     if model then
         local parts = carPartsOf(model)
+        local base = model.PrimaryPart or parts[1]
 
         if S.CarNoclip then
             for _, p in next, parts do p.CanCollide = false end
@@ -3748,17 +3786,38 @@ track(RunService.Heartbeat:Connect(function(dt)
         end
 
         if S.CarSpeed then
-            local base = model.PrimaryPart or parts[1]
-            local v = base and base.AssemblyLinearVelocity or Vector3.zero
-            if v.Magnitude > 1 then
-                local target = v.Unit * S.CarSpeedVal
+            if base then
+                local v = base.AssemblyLinearVelocity
+                local dir
+                if v.Magnitude > 2 then
+                    dir = v.Unit
+                else
+                    dir = base.CFrame.LookVector
+                end
                 for _, p in next, parts do
-                    p.AssemblyLinearVelocity = target
+                    p.AssemblyLinearVelocity = dir * S.CarSpeedVal
                 end
             end
         end
 
-        if S.CarFly then
+        if S.CarDrive then
+            local cam = workspace.CurrentCamera
+            local f, r = 0, 0
+            if UserInputService:IsKeyDown(Enum.KeyCode.W) then f = 1 end
+            if UserInputService:IsKeyDown(Enum.KeyCode.S) then f = -1 end
+            if UserInputService:IsKeyDown(Enum.KeyCode.D) then r = 1 end
+            if UserInputService:IsKeyDown(Enum.KeyCode.A) then r = -1 end
+            local look = cam.CFrame.LookVector
+            local right = cam.CFrame.RightVector
+            local dir = (look * f + right * r)
+            local speed = S.CarDriveSpeed or 90
+            local vel = dir.Magnitude > 0 and (dir.Unit * speed) or Vector3.zero
+            for _, p in next, parts do
+                moverFor(p, "BrookCarVel", "BodyVelocity").Velocity = vel
+            end
+            antiGrav(parts)
+            if base then base.AssemblyAngularVelocity = Vector3.zero end
+        elseif S.CarFly then
             local dir = hum.MoveDirection
             if flyInput.up then dir = dir + Vector3.new(0, 1, 0) end
             if flyInput.down then dir = dir - Vector3.new(0, 1, 0) end
