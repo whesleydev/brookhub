@@ -96,19 +96,19 @@ end
 -- ============================================================
 -- UI
 -- ============================================================
-local TAB_NAMES = { "player", "fly", "car", "esp", "troll", "dash" }
+local TAB_NAMES = { "player", "car", "esp", "troll", "dash" }
 local TABS = {}
 local Rayfield, RFWindow, MODE = nil, nil, "custom"
 
 do
-    if not CFG.UseLib then
+    local okLoad, lib = false, nil
+    if CFG.UseLib then
+        okLoad, lib = pcall(function()
+            return loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
+        end)
+    else
         print("[brook] ui mode = custom (lib desligada)")
-        return
     end
-
-    local okLoad, lib = pcall(function()
-        return loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
-    end)
 
     if okLoad and lib and lib.CreateWindow then
         local okWin, win = pcall(function()
@@ -2421,9 +2421,8 @@ end))
 -- PAGES
 -- ============================================================
 local pPlayer = makeTab("player")
+local pFly    = pPlayer
 print("[brook] tab player -> " .. tostring(pPlayer ~= nil))
-local pFly    = makeTab("fly")
-print("[brook] tab fly -> " .. tostring(pFly ~= nil))
 local pCar    = makeTab("car")
 print("[brook] tab car -> " .. tostring(pCar ~= nil))
 local pEsp    = makeTab("esp")
@@ -2436,10 +2435,10 @@ local pConfig = pDash
 print("[brook] tab dash -> " .. tostring(pDash ~= nil))
 
 -- ---------------- PLAYER -----------------------------------
-section(pPlayer, "movement")
+section(pPlayer, "player — movimento")
 slider(pPlayer, "walkspeed", 16, 400, 16, function(v) S.WalkSpeed = v end)
 
-section(pPlayer, "spin")
+section(pPlayer, "player — spin")
 toggle(pPlayer, "spin ligado", false, function(v)
     Spin.Enabled = v
     notify(v and "girando" or "spin desligado")
@@ -2448,12 +2447,12 @@ slider(pPlayer, "velocidade do spin", 1, 20, 5, function(v) Spin.Speed = v end)
 slider(pPlayer, "jumppower", 50, 600, 50, function(v) S.JumpPower = v end)
 toggle(pPlayer, "infinite jump", false, function(v) S.InfJump = v end)
 
-section(pPlayer, "noclip")
+section(pPlayer, "player — noclip")
 toggle(pPlayer, "noclip paredes", false, function(v) S.Noclip = v end)
 toggle(pPlayer, "afetar players carregados", false, function(v) S.NoclipCarry = v end)
 slider(pPlayer, "noclip alcance", 2, 20, 6, function(v) S.NoclipRadius = v end)
 
-section(pPlayer, "stealth")
+section(pPlayer, "player — stealth")
 toggle(pPlayer, "ghost (invisivel real)", false, function(v)
     if v then
         local hum = getHum()
@@ -2468,13 +2467,13 @@ toggle(pPlayer, "ghost (invisivel real)", false, function(v)
 end)
 toggle(pPlayer, "invisivel simples (local)", false, function(v) S.Invisible = v end)
 
-section(pPlayer, "protection")
+section(pPlayer, "player — protecao")
 toggle(pPlayer, "anti-fling", false, function(v) S.AntiFling = v end)
 toggle(pPlayer, "anti-void", false, function(v) S.AntiVoid = v end)
 toggle(pPlayer, "auto-afk", false, function(v) S.AutoAfk = v end)
 
 -- ---------------- FLY --------------------------------------
-section(pFly, "voar")
+section(pFly, "fly — voar")
 toggle(pFly, "fly", false, function(v)
     S.Fly = v
     Pad.Visible = v
@@ -2483,10 +2482,10 @@ toggle(pFly, "fly", false, function(v)
     end
 end)
 slider(pFly, "velocidade", 10, 300, 60, function(v) S.FlySpeed = v end)
-section(pFly, "controle")
+section(pFly, "fly — controle")
 hint(pFly, "arrasta a alca do pad pra mover ele onde quiser.\n^ sobe   v desce   < > strafe")
 
-section(pFly, "pulo no ar")
+section(pFly, "fly — pulo no ar")
 toggle(pFly, "pulo no ar (hover)", false, function(v)
     S.Hover = v
     if not v then Hover.y = nil end
