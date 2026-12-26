@@ -73,17 +73,43 @@ end
 -- ============================================================
 -- UI
 -- ============================================================
-local Rayfield, MODE
+local Rayfield, RFWindow, MODE = nil, nil, "custom"
+local FIRSTTAB = nil
 do
     local okLoad, lib = pcall(function()
         return loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
     end)
+
     if okLoad and lib and lib.CreateWindow then
-        Rayfield = lib
-        MODE = "rayfield"
+        local okWin, win = pcall(function()
+            return lib:CreateWindow({
+                Name = "brook hub",
+                LoadingTitle = "brook hub",
+                LoadingSubtitle = "brookhaven rp",
+                Theme = "Default",
+                ConfigurationSaving = { Enabled = false },
+                KeySystem = false,
+            })
+        end)
+        if okWin and win then
+            local okTab, tab = pcall(function()
+                return win:CreateTab("player", nil)
+            end)
+            if okTab and tab then
+                Rayfield = lib
+                RFWindow = win
+                FIRSTTAB = tab
+                MODE = "rayfield"
+            else
+                warn("[brook] rayfield CreateTab falhou: " .. tostring(tab))
+            end
+        else
+            warn("[brook] rayfield window falhou: " .. tostring(win))
+        end
     else
-        MODE = "custom"
+        warn("[brook] rayfield nao carregou: " .. tostring(lib))
     end
+    print("[brook] ui mode = " .. MODE)
 end
 
 local new, showMenu, notify, textbox, corner
@@ -485,54 +511,81 @@ else
     TXT     = Color3.fromRGB(240, 240, 250)
     MUTED   = Color3.fromRGB(140, 140, 165)
 
-    local Window = Rayfield:CreateWindow({
-        Name = "brook hub",
-        LoadingTitle = "brook hub",
-        LoadingSubtitle = "brookhaven rp",
-        Theme = "Amethyst",
-        ConfigurationSaving = {
-            Enabled = true,
-            FolderName = "BrookHub",
-            FileName = "brookhub",
-        },
-        KeySystem = false,
-    })
-
     function new() return nil end
     function corner() end
     function showMenu() end
 
+    local function guard(what, fn)
+        local ok, res = pcall(fn)
+        if not ok then
+            warn("[brook] " .. what .. ": " .. tostring(res))
+            return nil
+        end
+        return res
+    end
+
+    local tabsBuilt = 0
     function makeTab(name)
-        return Window:CreateTab(name, nil)
+        if name == "player" and FIRSTTAB then
+            local t = FIRSTTAB
+            FIRSTTAB = nil
+            tabsBuilt = tabsBuilt + 1
+            return t
+        end
+        local t = guard("tab " .. tostring(name), function()
+            return RFWindow:CreateTab(tostring(name), nil)
+        end)
+        if t then tabsBuilt = tabsBuilt + 1 end
+        return t
     end
     function section(tab, title)
-        return tab:CreateSection(title)
+        if not tab then return end
+        guard("section " .. tostring(title), function() tab:CreateSection(tostring(title)) end)
     end
     function toggle(tab, label, default, callback)
-        return tab:CreateToggle({ Name = label, CurrentValue = default, Callback = callback })
+        if not tab then return end
+        guard("toggle " .. tostring(label), function()
+            tab:CreateToggle({ Name = tostring(label), CurrentValue = default, Callback = callback })
+        end)
     end
     function slider(tab, label, min, max, default, callback)
+        if not tab then return end
         local inc = (max - min) / 100
         if inc >= 1 then inc = math.floor(inc) end
         if inc <= 0 then inc = 1 end
-        return tab:CreateSlider({
-            Name = label, Range = { min, max }, Increment = inc,
-            CurrentValue = default, Callback = callback,
-        })
+        guard("slider " .. tostring(label), function()
+            tab:CreateSlider({
+                Name = tostring(label),
+                Range = { min, max },
+                Increment = inc,
+                Suffix = "",
+                CurrentValue = default,
+                Callback = callback,
+            })
+        end)
     end
     function button(tab, label, callback)
-        return tab:CreateButton({ Name = label, Callback = callback })
+        if not tab then return end
+        guard("button " .. tostring(label), function()
+            tab:CreateButton({ Name = tostring(label), Callback = callback })
+        end)
     end
     function hint(tab, text)
-        return tab:CreateParagraph({ Title = "info", Content = text })
+        if not tab then return end
+        guard("hint", function()
+            tab:CreateParagraph({ Title = "info", Content = tostring(text) })
+        end)
     end
     function textbox(tab, placeholder, callback)
-        return tab:CreateInput({
-            Name = placeholder,
-            PlaceholderText = placeholder,
-            RemoveTextAfterFocusLost = false,
-            Callback = callback,
-        })
+        if not tab then return end
+        guard("textbox " .. tostring(placeholder), function()
+            tab:CreateInput({
+                Name = tostring(placeholder),
+                PlaceholderText = tostring(placeholder),
+                RemoveTextAfterFocusLost = false,
+                Callback = callback,
+            })
+        end)
     end
     function notify(msg)
         pcall(function()
