@@ -95,7 +95,7 @@ end
 -- ============================================================
 -- UI
 -- ============================================================
-local TAB_NAMES = { "player", "fly", "car", "esp", "troll", "dash", "config" }
+local TAB_NAMES = { "player", "fly", "car", "esp", "troll", "dash" }
 local TABS = {}
 local Rayfield, RFWindow, MODE = nil, nil, "custom"
 
@@ -214,8 +214,8 @@ local MUTED  = Color3.fromRGB(150, 150, 170)
 
 Main = new("Frame", {
     Parent = Win,
-    Size = UDim2.new(0, 300, 0, 420),
-    Position = UDim2.new(0, 15, 0, 50),
+    Size = UDim2.new(0, 336, 0, 500),
+    Position = UDim2.new(0, 15, 0, 40),
     BackgroundColor3 = BG,
     BorderSizePixel = 0,
     ClipsDescendants = true,
@@ -396,7 +396,7 @@ end
 
 function toggle(parent, label, default, callback)
     local row = new("TextButton", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = PANEL,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = PANEL,
         Text = "", BorderSizePixel = 0, AutoButtonColor = false,
     })
     new("UICorner", {Parent = row, CornerRadius = UDim.new(0, 6)})
@@ -503,7 +503,7 @@ end
 
 function button(parent, label, callback)
     local b = new("TextButton", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = PANEL,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = PANEL,
         Text = label, TextColor3 = TXT, Font = Enum.Font.GothamMedium,
         TextSize = 11, BorderSizePixel = 0,
     })
@@ -555,7 +555,7 @@ end
 
 function textbox(parent, placeholder, callback)
     local box = new("TextBox", {
-        Parent = parent, Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = PANEL,
+        Parent = parent, Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = PANEL,
         BorderSizePixel = 0, Text = "", PlaceholderText = placeholder,
         PlaceholderColor3 = MUTED, TextColor3 = TXT, Font = Enum.Font.Gotham,
         TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
@@ -798,7 +798,7 @@ local function pickModal(title, items, onPick, multi)
 
     for i, name in next, items do
         local b = Instance.new("TextButton")
-        b.Size = UDim2.new(1, 0, 0, 32)
+        b.Size = UDim2.new(1, 0, 0, 36)
         b.BackgroundColor3 = Color3.fromRGB(34, 34, 46)
         b.Text = "  " .. tostring(name)
         b.TextColor3 = Color3.fromRGB(235, 235, 245)
@@ -2426,9 +2426,8 @@ local pMisc   = makeTab("troll")
 print("[brook] tab troll -> " .. tostring(pMisc ~= nil))
 local pTp, pTroll, pExtra = pMisc, pMisc, pMisc
 local pDash   = makeTab("dash")
-local pConfig = makeTab("config")
+local pConfig = pDash
 print("[brook] tab dash -> " .. tostring(pDash ~= nil))
-print("[brook] tab config -> " .. tostring(pConfig ~= nil))
 
 -- ---------------- PLAYER -----------------------------------
 section(pPlayer, "movement")
@@ -2979,7 +2978,7 @@ local function dashRow(label)
     }
 end
 
-section(pDash, "sobre voce")
+section(pDash, "dados — voce")
 local dName  = dashRow("nome")
 local dUser  = dashRow("usuario")
 local dId    = dashRow("user id")
@@ -2989,7 +2988,7 @@ local dSpeed = dashRow("walkspeed")
 local dPos   = dashRow("posicao")
 local dCash  = dashRow("saldo")
 
-section(pDash, "servidor")
+section(pDash, "dados — servidor")
 local dPlayers = dashRow("players")
 local dPing    = dashRow("ping")
 local dFps     = dashRow("fps")
@@ -3063,7 +3062,7 @@ button(pDash, "atualizar agora", function()
     notify("atualizado")
 end)
 
-section(pDash, "aliados")
+section(pDash, "dados — aliados")
 button(pDash, "ESCOLHER ALIADOS", function()
     local names = {}
     for _, p in next, Players:GetPlayers() do
@@ -3200,7 +3199,7 @@ end
 -- config salva é carregada antes das paginas usarem
 pcall(loadConfig)
 
-section(pConfig, "idioma")
+section(pConfig, "ajustes — idioma")
 button(pConfig, "ESCOLHER IDIOMA", function()
     pickModal("idioma", {
         "portugues", "english", "espanol", "francais",
@@ -3214,7 +3213,7 @@ button(pConfig, "ESCOLHER IDIOMA", function()
 end)
 hint(pConfig, "troca as mensagens do hub.\npara traduzir todas as abas, executa o script de novo.")
 
-section(pConfig, "aparencia")
+section(pConfig, "ajustes — aparencia")
 
 if MODE == "custom" then
     button(pConfig, "roxo", function() CFG.Accent = "roxo" applyAccent() notify("tema roxo") end)
@@ -3227,9 +3226,18 @@ else
     hint(pConfig, "tema da lib: toca na engrenagem no topo da janela.\nopções: Default, Ocean, AmberGlow, Light, Amethyst, Green, Bloom, DarkBlue, Serenity")
 end
 
-slider(pConfig, "escala do menu", 0.7, 1.6, CFG.Scale, function(v)
-    CFG.Scale = v
+slider(pConfig, "escala do menu", 0.75, 1.5, CFG.Scale, function(v)
+    CFG.Scale = math.floor(v * 20 + 0.5) / 20
     applyScale()
+end)
+button(pConfig, "pequeno  (0.85)", function()
+    CFG.Scale = 0.85 applyScale() notify("escala 0.85")
+end)
+button(pConfig, "medio  (1.00)", function()
+    CFG.Scale = 1 applyScale() notify("escala 1.00")
+end)
+button(pConfig, "grande  (1.20)", function()
+    CFG.Scale = 1.2 applyScale() notify("escala 1.20")
 end)
 
 if MODE == "custom" then
@@ -3239,7 +3247,7 @@ if MODE == "custom" then
     end)
 end
 
-section(pConfig, "arquivo")
+section(pConfig, "ajustes — arquivo")
 button(pConfig, "salvar config", function()
     local ok, msg = saveConfig()
     notify(ok and "config salva" or ("erro: " .. tostring(msg)))
@@ -3263,7 +3271,7 @@ button(pConfig, "resetar config", function()
     notify("config resetada")
 end)
 
-section(pConfig, "sobre")
+section(pConfig, "ajustes — sobre")
 hint(pConfig, ("brook hub  v18\nui: %s\ndrawing: %s\nwritefile: %s"):format(
     MODE,
     tostring(hasDrawing),
