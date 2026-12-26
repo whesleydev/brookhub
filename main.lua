@@ -42,6 +42,8 @@ local S = {
     CarNoGrav    = false,
     FollowTarget = nil,
     OrbitTarget  = nil,
+    Ghost        = false,
+    AuraRadius   = 25,
 }
 
 local connections = {}
@@ -835,7 +837,7 @@ button(pTroll, "carregar / atualizar lista", buildTrollList)
 
 section(pTroll, "acoes")
 
-local grid = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 190), BackgroundTransparency = 1 })
+local grid = new("Frame", { Parent = pTroll, Size = UDim2.new(1, 0, 0, 320), BackgroundTransparency = 1 })
 new("UIGridLayout", {
     Parent = grid,
     CellSize = UDim2.new(0, 128, 0, 30),
@@ -982,7 +984,171 @@ actBtn("reset total", function()
     S.OrbitTarget = nil
 end)
 
-hint(pTroll, "fling / alto / tp / seguir = real (o servidor ve).\ncongelar / ragdoll / invisivel / giro = local (so na sua tela).")
+-- ============================================================
+-- GHOST / APARENCIA / AURA
+-- ============================================================
+local ghostCache = {}
+
+local function applyGhost()
+    local char = getChar()
+    if not char then return end
+    for _, d in next, char:GetDescendants() do
+        if d:IsA("BasePart") then
+            if ghostCache[d] == nil and d.Transparency ~= 1 then ghostCache[d] = d.Transparency end
+            if d.Transparency ~= 1 then d.Transparency = 1 end
+            d.LocalTransparencyModifier = 1
+        elseif d:IsA("Decal") or d:IsA("Texture") then
+            if ghostCache[d] == nil then ghostCache[d] = d.Transparency end
+            if d.Transparency ~= 1 then d.Transparency = 1 end
+        elseif d:IsA("Highlight") then
+            d:Destroy()
+        end
+    end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        if hum.NameDisplayDistance ~= 0 then hum.NameDisplayDistance = 0 end
+        if hum.HealthDisplayDistance ~= 0 then hum.HealthDisplayDistance = 0 end
+    end
+end
+
+local function clearGhost()
+    for obj, t in next, ghostCache do
+        if typeof(obj) == "Instance" and obj.Parent then
+            pcall(function() obj.Transparency = t end)
+        end
+    end
+    ghostCache = {}
+    local hum = getHum()
+    if hum then
+        hum.NameDisplayDistance = S._nd or 100
+        hum.HealthDisplayDistance = S._hd or 100
+    end
+end
+
+local function copyAppearance(plr)
+    local myHum = getHum()
+    local tHum = plr and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+    if not (myHum and tHum) then return end
+    local ok, desc = pcall(function() return tHum:GetAppliedDescription() end)
+    if ok and desc then
+        pcall(function() myHum:ApplyDescription(desc) end)
+    end
+end
+
+local function spectate(plr)
+    local cam = workspace.CurrentCamera
+    local tHum = plr and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+    if tHum then
+        cam.CameraSubject = tHum
+        cam.CameraType = Enum.CameraType.Custom
+    else
+        local myHum = getHum()
+        if myHum then cam.CameraSubject = myHum end
+    end
+end
+
+local cageFolder
+local function spawnCage(plr)
+    local tr = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+    if not tr then return end
+    if cageFolder then cageFolder:Destroy() end
+    cageFolder = Instance.new("Folder")
+    cageFolder.Name = "BrookCage"
+    cageFolder.Parent = workspace
+
+    local size = 8
+    local walls = {
+        { CFrame.new(0, 0, -size/2) * CFrame.Angles(0, 0, 0), Vector3.new(size, 12, 0.5) },
+        { CFrame.new(0, 0, size/2), Vector3.new(size, 12, 0.5) },
+        { CFrame.new(-size/2, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(size, 12, 0.5) },
+        { CFrame.new(size/2, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(size, 12, 0.5) },
+        { CFrame.new(0, 6, 0), Vector3.new(size, 0.5, size) },
+    }
+    for _, w in next, walls do
+        local part = Instance.new("Part")
+        part.Size = w[2]
+        part.CFrame = tr.CFrame * w[1]
+        part.Anchored = true
+        part.CanCollide = false
+        part.Transparency = 0.55
+        part.Color = ACCENT
+        part.Material = Enum.Material.ForceField
+        part.Parent = cageFolder
+    end
+end
+
+section(pTroll, "self / aura")
+
+local function selfBtn(label, fn)
+    local b = new("TextButton", {
+        Parent = grid, BackgroundColor3 = PANEL, Text = label, TextColor3 = TXT,
+        Font = Enum.Font.GothamMedium, TextSize = 10, BorderSizePixel = 0,
+    })
+    new("UICorner", { Parent = b, CornerRadius = UDim.new(0, 6) })
+    b.MouseButton1Click:Connect(fn)
+    return b
+end
+
+selfBtn("ghost ON", function()
+    local hum = getHum()
+    if hum then S._nd, S._hd = hum.NameDisplayDistance, hum.HealthDisplayDistance end
+    ghostCache = {}
+    S.Ghost = true
+end)
+
+selfBtn("ghost OFF", function()
+    S.Ghost = false
+    clearGhost()
+end)
+
+selfBtn("copiar aparencia", function()
+    copyAppearance(selected)
+end)
+
+selfBtn("spectate", function()
+    spectate(selected)
+end)
+
+selfBtn("camera voltar", function()
+    local cam = workspace.CurrentCamera
+    local myHum = getHum()
+    if myHum then cam.CameraSubject = myHum end
+end)
+
+selfBtn("cage (grade)", function()
+    spawnCage(selected)
+end)
+
+selfBtn("apagar cage", function()
+    if cageFolder then cageFolder:Destroy() cageFolder = nil end
+end)
+
+selfBtn("fling aura", function()
+    local myRoot = getRoot()
+    if not myRoot then return end
+    local targets = {}
+    for _, plr in next, Players:GetPlayers() do
+        if plr ~= LP then
+            local tr = rootOf(plr)
+            if tr and (tr.Position - myRoot.Position).Magnitude <= S.AuraRadius then
+                table.insert(targets, tr)
+            end
+        end
+    end
+    for _, tr in next, targets do
+        myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 1.2)
+        for _ = 1, 6 do
+            myRoot.AssemblyAngularVelocity = Vector3.new(3e4, 3e4, 3e4)
+            RunService.Heartbeat:Wait()
+        end
+        myRoot.AssemblyAngularVelocity = Vector3.zero
+    end
+end)
+
+section(pTroll, "ajuste")
+slider(pTroll, "aura alcance", 5, 100, 25, function(v) S.AuraRadius = v end)
+
+hint(pTroll, "REAL (replica): ghost, copiar aparencia, fling, tp, seguir, espectar.\nLOCAL (so na sua tela): congelar, ragdoll, cage, giro, invisivel simples.\nghost some de voce tambem.")
 
 -- ============================================================
 -- INPUT
@@ -1037,6 +1203,7 @@ track(RunService.Heartbeat:Connect(function(dt)
     if hum.JumpPower ~= S.JumpPower then hum.JumpPower = S.JumpPower end
 
     if S.Noclip then applyNoclip() end
+    if S.Ghost then applyGhost() end
 
     -- fly
     if S.Fly then
@@ -1219,6 +1386,8 @@ genv().BrookHub = {
         clearCarMovers()
         destroyESP()
         setInvisible(false)
+        pcall(clearGhost)
+        if cageFolder then pcall(function() cageFolder:Destroy() end) end
         if Win then pcall(function() Win:Destroy() end) end
         local hum = getHum()
         if hum then
