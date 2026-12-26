@@ -1470,6 +1470,15 @@ end
 -- ============================================================
 local Brook = { _version = "1.0" }
 
+Brook.Money     = {}
+Brook.Job       = {}
+Brook.House     = {}
+Brook.Car       = {}
+Brook.Inventory = {}
+Brook.Social    = {}
+Brook.Util      = {}
+Brook.Debug     = {}
+
 -- ---------- remote index ------------------------------------
 local rList, rMap = nil, nil
 
